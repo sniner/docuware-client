@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import urllib.parse
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 import httpx
 import pytest
@@ -392,12 +392,14 @@ class TestDiscoverOAuthEndpoints:
         oidc_resp.json.return_value = {}  # no endpoints
         oidc_resp.raise_for_status = MagicMock()
 
-        with patch(
-            "docuware.oauth.httpx.get",
-            side_effect=_mock_get([info_resp, oidc_resp]),
+        with (
+            patch(
+                "docuware.oauth.httpx.get",
+                side_effect=_mock_get([info_resp, oidc_resp]),
+            ),
+            pytest.raises(RuntimeError, match="Endpoints missing"),
         ):
-            with pytest.raises(RuntimeError, match="Endpoints missing"):
-                discover_oauth_endpoints(DW_URL)
+            discover_oauth_endpoints(DW_URL)
 
 
 # --- exchange_pkce_code ---

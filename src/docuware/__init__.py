@@ -1,4 +1,3 @@
-from docuware.client import DocuwareClient, connect, connect_with_tokens
 from docuware.auth import (
     Authenticator,
     ClientCredentialsAuthenticator,
@@ -7,6 +6,7 @@ from docuware.auth import (
     PkceAuthenticator,
     TokenAuthenticator,
 )
+from docuware.client import DocuwareClient, connect, connect_with_tokens
 from docuware.dialogs import (
     InfoDialog,
     Operation,
@@ -28,8 +28,8 @@ from docuware.errors import (
     OAuthDiscoveryError,
     ResourceError,
     ResourceNotFoundError,
-    TokenRequestError,
     SearchConditionError,
+    TokenRequestError,
     UserOrGroupError,
 )
 from docuware.filecabinet import Basket, FileCabinet
@@ -61,19 +61,20 @@ from docuware.utils import (
 Client = DocuwareClient
 
 __all__ = [
+    "DW_OAUTH_SCOPES",
     "AccountError",
     "ApiError",
-    "ConnectionFailedError",
     "Authenticator",
     "Basket",
     "Client",
     "ClientCredentialsAuthenticator",
+    "ConnectionFailedError",
     "CredentialStore",
     "DataError",
-    "DocuwareClientException",
-    "DocuwareClient",
     "Document",
     "DocumentAttachment",
+    "DocuwareClient",
+    "DocuwareClientException",
     "FileCabinet",
     "Group",
     "InfoDialog",
@@ -81,16 +82,16 @@ __all__ = [
     "JsonFileCredentialStore",
     "OAuth2Authenticator",
     "OAuthDiscoveryError",
+    "OAuthEndpoints",
     "Operation",
     "Organization",
     "PasswordGrantAuthenticator",
     "PkceAuthenticator",
     "QuoteMode",
-    "ResultListDialog",
-    "ResultTree",
     "ResourceError",
     "ResourceNotFoundError",
-    "TokenRequestError",
+    "ResultListDialog",
+    "ResultTree",
     "SearchConditionError",
     "SearchDialog",
     "StoreDialog",
@@ -101,12 +102,11 @@ __all__ = [
     "TextShot",
     "TextZone",
     "TokenAuthenticator",
+    "TokenRequestError",
     "TokenStore",
     "User",
     "UserOrGroupError",
     "Word",
-    "DW_OAUTH_SCOPES",
-    "OAuthEndpoints",
     "atomic_json_write",
     "build_authorization_url",
     "connect",

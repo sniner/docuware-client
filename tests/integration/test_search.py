@@ -61,6 +61,7 @@ def test_search_result_item_exposes_id(dw_search_dialog):
 def test_search_order_by_single_field_flips_direction(dw_search_dialog):
     """Sorting asc vs desc on DWSTOREDATETIME must produce reversed top items."""
     import itertools
+
     import pytest
 
     cond = {"DWSTOREDATETIME": [date(2000, 1, 1), date.today()]}
@@ -89,7 +90,9 @@ def test_search_order_by_multi_field_honored(dw_search_dialog):
     """Multi-field sort: changing only the secondary direction must change ordering
     within the primary-tie group, when such ties exist."""
     import itertools
+
     import pytest
+
     from docuware.errors import ResourceError
 
     cond = {"DWSTOREDATETIME": [date(2000, 1, 1), date.today()]}

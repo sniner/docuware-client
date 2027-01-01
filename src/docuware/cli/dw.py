@@ -5,14 +5,14 @@ import getpass
 import os
 import pathlib
 import sys
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import docuware
 from docuware import types, utils
 
 
 def parse_arguments() -> argparse.Namespace:
-    def case_insensitive_string_opt(arg: Optional[str]) -> Optional[str]:
+    def case_insensitive_string_opt(arg: str | None) -> str | None:
         if arg is None:
             return None
         return utils.name_key(arg)
@@ -209,7 +209,7 @@ def indent(n: int) -> str:
     return " " * (n * 4 - 1)
 
 
-def search_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
+def search_cmd(dw: docuware.Client, args: argparse.Namespace) -> int | None:
     if not args.conditions:
         print("No search conditions given (FIELDNAME=VALUE)", file=sys.stderr)
         return 1
@@ -224,7 +224,7 @@ def search_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
         print(f"File cabinet '{args.file_cabinet}' has no search dialog", file=sys.stderr)
         return 1
 
-    order_by: Optional[List[tuple]] = None
+    order_by: list[tuple] | None = None
     if args.order_by:
         order_by = []
         for spec in args.order_by:
@@ -240,27 +240,26 @@ def search_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
         doc = item.document
         print(f"{n + 1}:", doc)
         if args.download in ("document", "all"):
-            data, mime, fname = doc.download(keep_annotations=args.annotations)
+            data, _mime, fname = doc.download(keep_annotations=args.annotations)
             saved_path = docuware.write_binary_file(data, fname)
             if args.verbose:
                 print(f"Downloaded document: {saved_path}", file=sys.stderr)
         print(indent(1), "Metadata")
         for fld in doc.fields:
-            if fld.value is not None:
-                if not fld.internal or args.verbose:
-                    print(indent(2), fld)
+            if fld.value is not None and (not fld.internal or args.verbose):
+                print(indent(2), fld)
         print(indent(1), "Attachments")
         for att in doc.attachments:
             print(indent(2), att)
             if args.download in ("attachments", "all"):
-                data, mime, fname = att.download(keep_annotations=args.annotations)
+                data, _mime, fname = att.download(keep_annotations=args.annotations)
                 saved_path = docuware.write_binary_file(data, fname)
                 if args.verbose:
                     print(f"Downloaded attachment: {saved_path}", file=sys.stderr)
     return 0
 
 
-def get_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
+def get_cmd(dw: docuware.Client, args: argparse.Namespace) -> int | None:
     fc = get_file_cabinet(dw, args.file_cabinet)
     if not fc:
         print(f"File cabinet '{args.file_cabinet}' not found", file=sys.stderr)
@@ -275,7 +274,7 @@ def get_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
 
             # Helper to download and save one item
             def download_and_save(item, out_path_arg):
-                data, mime, fname = item.download(keep_annotations=args.annotations)
+                data, _mime, fname = item.download(keep_annotations=args.annotations)
                 if out_path_arg:
                     out_path = out_path_arg
                     if out_path.is_dir():
@@ -327,9 +326,8 @@ def get_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
         print(doc)
         print(indent(1), "Metadata")
         for fld in doc.fields:
-            if fld.value is not None:
-                if not fld.internal or args.verbose:
-                    print(indent(2), fld)
+            if fld.value is not None and (not fld.internal or args.verbose):
+                print(indent(2), fld)
 
         print(indent(1), "Attachments")
         for att in doc.attachments:
@@ -345,7 +343,7 @@ def get_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
     return 0
 
 
-def parse_fields_arg(args: List[str]) -> Dict[str, Any]:
+def parse_fields_arg(args: list[str]) -> dict[str, Any]:
     fields = {}
     for arg in args:
         if "=" in arg:
@@ -356,7 +354,7 @@ def parse_fields_arg(args: List[str]) -> Dict[str, Any]:
     return fields
 
 
-def get_file_cabinet(dw: docuware.Client, name: str) -> Optional[docuware.FileCabinet]:
+def get_file_cabinet(dw: docuware.Client, name: str) -> docuware.FileCabinet | None:
     name = utils.name_key(name)
     for org in dw.organizations:
         for fc in org.all_cabinets:
@@ -366,7 +364,7 @@ def get_file_cabinet(dw: docuware.Client, name: str) -> Optional[docuware.FileCa
     return None
 
 
-def create_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
+def create_cmd(dw: docuware.Client, args: argparse.Namespace) -> int | None:
     fc = get_file_cabinet(dw, args.file_cabinet)
     if not fc:
         print(f"File cabinet '{args.file_cabinet}' not found", file=sys.stderr)
@@ -386,7 +384,7 @@ def create_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
     return 0
 
 
-def update_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
+def update_cmd(dw: docuware.Client, args: argparse.Namespace) -> int | None:
     fc = get_file_cabinet(dw, args.file_cabinet)
     if not fc:
         print(f"File cabinet '{args.file_cabinet}' not found", file=sys.stderr)
@@ -406,7 +404,7 @@ def update_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
     return 0
 
 
-def attach_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
+def attach_cmd(dw: docuware.Client, args: argparse.Namespace) -> int | None:
     fc = get_file_cabinet(dw, args.file_cabinet)
     if not fc:
         print(f"File cabinet '{args.file_cabinet}' not found", file=sys.stderr)
@@ -422,7 +420,7 @@ def attach_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
     return 0
 
 
-def detach_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
+def detach_cmd(dw: docuware.Client, args: argparse.Namespace) -> int | None:
     fc = get_file_cabinet(dw, args.file_cabinet)
     if not fc:
         print(f"File cabinet '{args.file_cabinet}' not found", file=sys.stderr)
@@ -449,7 +447,7 @@ def detach_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
     return 0
 
 
-def list_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
+def list_cmd(dw: docuware.Client, args: argparse.Namespace) -> int | None:
     def show_field(fld: types.SearchFieldP) -> None:
         print(indent(3), fld)
         if args.field and utils.name_key(fld.name) == args.field:
@@ -484,7 +482,7 @@ def list_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
     return 0
 
 
-def info_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
+def info_cmd(dw: docuware.Client, args: argparse.Namespace) -> int | None:
     for org in dw.organizations:
         print(org)
         print(indent(1), "Company names:")
@@ -505,7 +503,7 @@ def info_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
     return 0
 
 
-COMMANDS: Dict[str, Any] = {
+COMMANDS: dict[str, Any] = {
     "list": list_cmd,
     "search": search_cmd,
     "get": get_cmd,

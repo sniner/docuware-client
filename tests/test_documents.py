@@ -170,7 +170,7 @@ class TestDocumentOperations(unittest.TestCase):
         )
 
         att = doc.attachments[0]
-        data, mime, filename = att.download()
+        data, _mime, filename = att.download()
         self.assertEqual(data, b"attachment_content")
         self.assertEqual(filename, "attachment.pdf")
 
@@ -318,6 +318,7 @@ class TestDocumentAdditional(unittest.TestCase):
 
     def _make_doc(self, extra_links=None, sections=None):
         from unittest.mock import MagicMock
+
         from docuware.document import Document
         from docuware.filecabinet import FileCabinet
         from docuware.types import OrganizationP
@@ -385,6 +386,7 @@ class TestDocumentAdditional(unittest.TestCase):
 
     def test_field_lookup_by_id(self):
         from unittest.mock import MagicMock
+
         from docuware.document import Document
         from docuware.filecabinet import FileCabinet
         from docuware.types import OrganizationP
@@ -414,7 +416,7 @@ class TestDocumentAdditional(unittest.TestCase):
 
     def test_thumbnail_returns_image_bytes(self):
         doc = self._make_doc()
-        data, mime, name = doc.thumbnail()
+        data, mime, _name = doc.thumbnail()
         self.assertEqual(data, b"thumb_bytes")
         self.assertEqual(mime, "image/png")
 
@@ -422,7 +424,7 @@ class TestDocumentAdditional(unittest.TestCase):
 
     def test_download_all_returns_archive(self):
         doc = self._make_doc()
-        data, mime, name = doc.download_all()
+        data, mime, _name = doc.download_all()
         self.assertEqual(data, b"zip_bytes")
         self.assertIn("zip", mime)
 

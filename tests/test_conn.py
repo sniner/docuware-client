@@ -3,8 +3,8 @@ from __future__ import annotations
 import gzip
 from unittest.mock import MagicMock, patch
 
-import pytest
 import httpx
+import pytest
 
 from docuware import errors
 from docuware.auth import BearerAuth, PasswordGrantAuthenticator, TokenAuthenticator

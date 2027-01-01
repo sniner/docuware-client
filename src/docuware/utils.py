@@ -3,12 +3,12 @@ from __future__ import annotations
 import json
 import os
 import pathlib
-import secrets
 import re
+import secrets
 import tempfile
 import unicodedata
 from datetime import date, datetime
-from typing import Any, Optional, Union
+from typing import Any
 
 from docuware import errors
 
@@ -71,7 +71,7 @@ def safe_str(value: Any) -> str:
     return "".join(ch for ch in str(value) if ch.isprintable())
 
 
-def _parse_timestamp(value: Optional[str]) -> Optional[datetime]:
+def _parse_timestamp(value: str | None) -> datetime | None:
     """Parse DocuWare /Date(msec)/ into datetime (local time), or None."""
     if not value:
         return None
@@ -89,9 +89,9 @@ def _parse_timestamp(value: Optional[str]) -> Optional[datetime]:
 
 
 def datetime_from_string(
-    value: Optional[str],
+    value: str | None,
     auto_date: bool = False,
-) -> Union[date, datetime, None]:
+) -> date | datetime | None:
     """
     NB: Dates earlier than 1970 and later than 2038 break the code, and not just
     for the document with the incorrect date entry, but also for all remaining
@@ -107,7 +107,7 @@ def datetime_from_string(
     return dt
 
 
-def date_from_string(value: Optional[str]) -> Optional[date]:
+def date_from_string(value: str | None) -> date | None:
     """
     NB: Dates earlier than 1970 and later than 2038 break the code, and not just
     for the document with the incorrect date entry, but also for all remaining
@@ -127,7 +127,7 @@ def date_to_string(value: date) -> str:
     return datetime_to_string(datetime(value.year, value.month, value.day))
 
 
-def sanitize_filename(name: Optional[str], default: str = "unknown.bin") -> str:
+def sanitize_filename(name: str | None, default: str = "unknown.bin") -> str:
     """Reduce a possibly hostile filename to a safe basename.
 
     Filenames received from a server (e.g. via Content-Disposition) may
@@ -147,7 +147,7 @@ def sanitize_filename(name: Optional[str], default: str = "unknown.bin") -> str:
 UNIQUE_FILENAME_LIMIT: int = 1000
 
 
-def unique_filename(path: Union[str, pathlib.Path]) -> pathlib.Path:
+def unique_filename(path: str | pathlib.Path) -> pathlib.Path:
     """
     Make a filename unique. If the file already exists, a "(1)" will be appended to the
     filename. If that file already exists, a "(2)" will be appended instead. And so on,
@@ -184,7 +184,7 @@ def default_credentials_file() -> pathlib.Path:
     return pathlib.Path.home() / ".docuware-client.cred"
 
 
-def write_binary_file(blob: bytes, path: Union[str, pathlib.Path]) -> pathlib.Path:
+def write_binary_file(blob: bytes, path: str | pathlib.Path) -> pathlib.Path:
     path = unique_filename(path)
     with open(path, "wb") as f:
         f.write(blob)
@@ -192,11 +192,11 @@ def write_binary_file(blob: bytes, path: Union[str, pathlib.Path]) -> pathlib.Pa
 
 
 def atomic_json_write(
-    path: Union[str, pathlib.Path],
+    path: str | pathlib.Path,
     data: Any,
     *,
     mode: int = 0o600,
-    indent: Optional[int] = None,
+    indent: int | None = None,
 ) -> None:
     """Write ``data`` as JSON to ``path`` atomically.
 

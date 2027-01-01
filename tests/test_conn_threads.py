@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import httpx
 import pytest
@@ -27,11 +27,11 @@ class Server:
 
     def __init__(self) -> None:
         self.valid = "AT1"
-        self.grants: List[Dict[str, str]] = []
-        self.authorizations: List[Optional[str]] = []
+        self.grants: list[dict[str, str]] = []
+        self.authorizations: list[str | None] = []
         self.rejected = threading.Barrier(THREADS, timeout=5)
 
-    def issue(self, form: Dict[str, str]) -> Dict[str, str]:
+    def issue(self, form: dict[str, str]) -> dict[str, str]:
         self.grants.append(form)
         self.valid = f"AT{len(self.grants) + 1}"
         return {"access_token": self.valid, "refresh_token": f"RT{len(self.grants) + 1}"}
@@ -58,7 +58,7 @@ class Server:
 def server(monkeypatch):
     srv = Server()
 
-    def refresh(url: str, *, data: Dict[str, str], **_: Any) -> httpx.Response:
+    def refresh(url: str, *, data: dict[str, str], **_: Any) -> httpx.Response:
         return httpx.Response(
             200,
             json=srv.issue(data),

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
-from typing import Any, Iterator, List, Optional, Union
+from collections.abc import Iterator, Mapping
+from typing import Any, ClassVar
 
 log = logging.getLogger(__name__)
 
@@ -11,7 +11,7 @@ log = logging.getLogger(__name__)
 TextShotConfigT = Mapping[str, Any]
 
 
-def _as_list(value: Any) -> List[Any]:
+def _as_list(value: Any) -> list[Any]:
     if value is None:
         return []
     if isinstance(value, list):
@@ -29,7 +29,7 @@ class Word:
         self.height: int = int(config.get("H") or 0)
         self.bold: bool = bool(config.get("bold", False))
         font_size = config.get("fontSize")
-        self.font_size: Optional[int] = int(font_size) if font_size is not None else None
+        self.font_size: int | None = int(font_size) if font_size is not None else None
 
     def __str__(self) -> str:
         return self.value
@@ -37,7 +37,7 @@ class Word:
 
 class TextLine:
     def __init__(self, config: TextShotConfigT):
-        self.words: List[Word] = [
+        self.words: list[Word] = [
             Word(item)
             for item in _as_list(config.get("Items"))
             if item.get("$type") == "Word"
@@ -53,7 +53,7 @@ class TextLine:
 
 class TextZone:
     def __init__(self, config: TextShotConfigT):
-        self.lines: List[TextLine] = [TextLine(ln) for ln in _as_list(config.get("Ln"))]
+        self.lines: list[TextLine] = [TextLine(ln) for ln in _as_list(config.get("Ln"))]
 
     @property
     def text(self) -> str:
@@ -72,7 +72,7 @@ class TableZone:
     """
 
     def __init__(self, config: TextShotConfigT):
-        self.cells: List[TextZone] = []
+        self.cells: list[TextZone] = []
         for cell in _as_list(config.get("Cz")):
             # Note: DocuWare's CaseInsensitiveDict is a MutableMapping, not a dict,
             # so isinstance(cell, dict) would filter every real-connection cell out.
@@ -92,17 +92,20 @@ class TableZone:
 
 
 class TextPage:
-    _ZONE_TYPES = {"TextZone": TextZone, "TableZone": TableZone}
+    _ZONE_TYPES: ClassVar[dict[str, type[TextZone | TableZone]]] = {
+        "TextZone": TextZone,
+        "TableZone": TableZone,
+    }
 
     def __init__(self, config: TextShotConfigT):
-        self.language: Optional[str] = config.get("Lang")
+        self.language: str | None = config.get("Lang")
         self.width: int = int(config.get("SizeX") or 0)
         self.height: int = int(config.get("SizeY") or 0)
         self.dpi_x: float = float(config.get("HorizontalDpi") or 0)
         self.dpi_y: float = float(config.get("VerticalDpi") or 0)
         self.skew_angle: float = float(config.get("SkewAngle") or 0.0)
-        self.rotation: Optional[str] = config.get("Rotation")
-        self.zones: List[Union[TextZone, TableZone]] = []
+        self.rotation: str | None = config.get("Rotation")
+        self.zones: list[TextZone | TableZone] = []
         for item in _as_list(config.get("Items")):
             zone_cls = self._ZONE_TYPES.get(item.get("$type"))
             if zone_cls is not None:
@@ -129,7 +132,7 @@ class TextShot:
     """
 
     def __init__(self, config: TextShotConfigT):
-        self.pages: List[TextPage] = [TextPage(p) for p in _as_list(config.get("Pages"))]
+        self.pages: list[TextPage] = [TextPage(p) for p in _as_list(config.get("Pages"))]
 
     @property
     def text(self) -> str:
