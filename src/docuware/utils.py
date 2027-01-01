@@ -6,6 +6,7 @@ import pathlib
 import secrets
 import re
 import tempfile
+import unicodedata
 from datetime import date, datetime
 from typing import Any, Optional, Union
 
@@ -48,6 +49,20 @@ def quote_value(s: str, chars: frozenset) -> str:
             result.append(ch)
             i += 1
     return "".join(result)
+
+
+def nfc(text: str) -> str:
+    """Return ``text`` in Unicode form NFC, where an umlaut is a single character.
+
+    Windows and Linux users type NFC, filenames from macOS are often NFD. DocuWare
+    stores either form as it is, so both have to be converted before comparing.
+    """
+    return unicodedata.normalize("NFC", text)
+
+
+def name_key(text: str) -> str:
+    """Return a key that ignores case and Unicode form, for comparing names."""
+    return nfc(nfc(text).casefold())
 
 
 def safe_str(value: Any) -> str:
@@ -119,13 +134,14 @@ def sanitize_filename(name: Optional[str], default: str = "unknown.bin") -> str:
     contain path separators or traversal sequences. Only the final path
     component is kept, so the result can safely be joined with a target
     directory. Windows separators and drive prefixes are handled as well.
+    The result is in Unicode form NFC.
     """
     if not name:
         return default
     base = pathlib.PureWindowsPath(name).name
     if base in ("", ".", ".."):
         return default
-    return base
+    return nfc(base)
 
 
 UNIQUE_FILENAME_LIMIT: int = 1000

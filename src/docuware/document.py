@@ -112,7 +112,7 @@ class Document:
         opened_file = None
         if isinstance(file, (str, pathlib.Path)):
             path = pathlib.Path(file)
-            filename = path.name
+            filename = utils.nfc(path.name)
             guessed, _ = mimetypes.guess_type(path)
             mime_type = guessed or mime_type
             opened_file = open(path, "rb")
@@ -120,7 +120,7 @@ class Document:
         else:
             content = file
             if hasattr(file, "name"):
-                filename = pathlib.Path(file.name).name
+                filename = utils.nfc(pathlib.Path(file.name).name)
                 guessed, _ = mimetypes.guess_type(filename)
                 mime_type = guessed or mime_type
 
@@ -147,7 +147,7 @@ class Document:
         doc_data = self.client.conn.get_json(self.endpoints["self"])
         self.attachments = [DocumentAttachment(s, self) for s in doc_data.get("Sections", [])]
         for att in reversed(self.attachments):
-            if att.filename == filename:
+            if att.filename and utils.nfc(att.filename) == filename:
                 return att
 
         raise errors.InternalError(

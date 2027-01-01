@@ -13,7 +13,7 @@ from typing import (
     overload,
 )
 
-from docuware import cidict, errors, types
+from docuware import cidict, errors, types, utils
 
 
 class Endpoints(cidict.CaseInsensitiveDict[str]):
@@ -131,12 +131,12 @@ def first_item_by_id_or_name(
     default: Optional[types.IdNameT] = None,
     required: bool = False,
 ) -> Optional[types.IdNameT]:
-    name = key.casefold()
+    name = utils.name_key(key)
     for item in items:
         i_id = getattr(item, "id", None)
         i_name = getattr(item, "name", None)
         if (i_id is not None and i_id == key) or (
-            i_name is not None and i_name.casefold() == name
+            i_name is not None and utils.name_key(i_name) == name
         ):
             return item
     if required:

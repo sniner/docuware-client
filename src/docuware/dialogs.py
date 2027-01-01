@@ -160,8 +160,8 @@ class ConditionParser:
         self.fields_by_name: Dict[str, types.SearchFieldP] = {}
         self.fields_by_id: Dict[str, types.SearchFieldP] = {}
         for field in dialog.fields.values():
-            self.fields_by_name[field.name.casefold()] = field
-            self.fields_by_id[field.id.casefold()] = field
+            self.fields_by_name[utils.name_key(field.name)] = field
+            self.fields_by_id[utils.name_key(field.id)] = field
 
     @staticmethod
     def convert_field_value(value: Any, quote: QuoteMode = QuoteMode.NONE) -> str:
@@ -172,7 +172,7 @@ class ConditionParser:
         return utils.quote_value(str(value), _QUOTE_CHARS[quote])
 
     def field_by_name(self, name: str) -> types.SearchFieldP:
-        iname = name.casefold()
+        iname = utils.name_key(name)
         if iname in self.fields_by_id:
             field = self.fields_by_id[iname]
         elif iname in self.fields_by_name:

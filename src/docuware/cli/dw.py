@@ -8,14 +8,14 @@ import sys
 from typing import Any, Dict, List, Optional
 
 import docuware
-from docuware import types
+from docuware import types, utils
 
 
 def parse_arguments() -> argparse.Namespace:
     def case_insensitive_string_opt(arg: Optional[str]) -> Optional[str]:
         if arg is None:
             return None
-        return arg.casefold()
+        return utils.name_key(arg)
 
     parser = argparse.ArgumentParser(
         formatter_class=argparse.RawDescriptionHelpFormatter, description=__doc__
@@ -335,10 +335,10 @@ def parse_fields_arg(args: List[str]) -> Dict[str, Any]:
 
 
 def get_file_cabinet(dw: docuware.Client, name: str) -> Optional[docuware.FileCabinet]:
-    name = name.casefold()
+    name = utils.name_key(name)
     for org in dw.organizations:
         for fc in org.all_cabinets:
-            if fc.name.casefold() == name:
+            if utils.name_key(fc.name) == name:
                 # TODO: We need to return concrete FileCabinet or verify it is one
                 return fc  # type: ignore
     return None
@@ -430,7 +430,7 @@ def detach_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
 def list_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
     def show_field(fld: types.SearchFieldP) -> None:
         print(indent(3), fld)
-        if args.field and fld.name.casefold() == args.field:
+        if args.field and utils.name_key(fld.name) == args.field:
             for choice in fld.values():
                 print(indent(4), choice)
 
@@ -440,14 +440,14 @@ def list_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
             show_field(fld)
 
     def show_dialog(dlg: types.DialogP) -> None:
-        if args.dialog is None or dlg.name.casefold() == args.dialog:
+        if args.dialog is None or utils.name_key(dlg.name) == args.dialog:
             if isinstance(dlg, docuware.SearchDialog):
                 show_searchdialog(dlg)  # type: ignore
             else:
                 print(indent(2), dlg)
 
     def show_filecabinet(fc: types.FileCabinetP) -> None:
-        if args.file_cabinet is None or fc.name.casefold() == args.file_cabinet:
+        if args.file_cabinet is None or utils.name_key(fc.name) == args.file_cabinet:
             print(indent(1), fc)
             for dlg in fc.dialogs:
                 show_dialog(dlg)

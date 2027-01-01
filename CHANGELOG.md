@@ -37,6 +37,11 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
   "Login complete"
 - **Umlauts in filenames** of downloaded documents are kept. Previously ``Document.download()``
   returned ``Gr__e.pdf`` for ``Größe.pdf``
+- **Names with umlauts** of file cabinets, dialogs, fields, users and groups are found in both
+  Unicode forms. Previously a name copied from a macOS filename (NFD) was not found although
+  it looked the same
+- **Filenames** are converted to Unicode form NFC on upload and download, as Windows uses it.
+  Field values are not changed
 - **`DocumentAttachment.download()`** returns a sanitized filename, as ``Document.download()``
   has done since 0.9.0
 - **`normalize_docuware_url()`** handles ``https://host/DocuWare``, ``localhost`` and hosts
