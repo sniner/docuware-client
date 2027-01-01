@@ -269,7 +269,7 @@ class _RefreshTokenAuthenticator(Authenticator):
         continue the login in the next process.
         """
         if not self.refresh_token or not self.token_endpoint:
-            raise errors.AccountError(
+            raise errors.RenewalNotPossibleError(
                 f"{type(self).__name__} cannot refresh: "
                 "no refresh_token or token_endpoint stored",
             )

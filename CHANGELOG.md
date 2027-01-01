@@ -25,11 +25,16 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
   except ``AuthenticatorP`` and ``ConnectionP``. This only affects code that imports them: drop
   the ``P`` and import the class from ``docuware``, for example ``docuware.SearchDialog`` instead
   of ``docuware.types.SearchDialogP``. ``EndpointsP`` is now ``docuware.structs.Endpoints``
+- **`connect()`** does not save a login whose password comes only from ``DW_PASSWORD``, so that
+  the password does not end up in a file. To save it, pass it as ``password=`` or use
+  ``dw-client login``
 
 ### Added
 
 - **`Dialog`, `SearchField`, `SearchResult`, `SearchResultItem`, `FieldValue`, `Users` and
   `Groups`** can be imported from ``docuware``, for use in annotations
+- **`RenewalNotPossibleError`**, an ``AccountError``: the access token was rejected and there is no
+  refresh token to get a new one with
 
 ### Changed
 
@@ -45,6 +50,11 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 
 ### Fixed
 
+- **Missing rights**: the error is the message of the server, also if the token cannot be
+  refreshed. Previously it was "cannot refresh"
+- **`connect()`** closes the connection if the login fails
+- **`DW_TIMEOUT`** is read when connecting, no longer on import. An invalid value raises
+  ``DataError``; previously ``import docuware`` failed
 - **`dw-client create`** checks the fields and the file before it connects. Previously it created
   a document without the file if the file did not exist, and skipped arguments that are not
   ``FIELDNAME=VALUE`` with a warning. ``update`` skipped them as well

@@ -323,13 +323,9 @@ def print_document(doc: docuware.Document, args: argparse.Namespace) -> None:
 def login_cmd(args: argparse.Namespace) -> None:
     path = credentials_file(args)
     path.parent.mkdir(exist_ok=True, parents=True)
-    password = args.password
-    if (
-        args.username
-        and not password
-        and not os.environ.get("DW_PASSWORD")
-        and sys.stdin.isatty()
-    ):
+    # Passed on as an argument, because connect() does not save it from the environment
+    password = args.password or os.environ.get("DW_PASSWORD")
+    if args.username and not password and sys.stdin.isatty():
         password = getpass.getpass("Password: ")
     docuware.connect(
         url=args.url,
