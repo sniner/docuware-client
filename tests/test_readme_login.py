@@ -279,3 +279,42 @@ def test_token_rejected_stored_tokens_raise(server):
     server.access_token, server.refresh_token = "AT9", "RT9"
     with pytest.raises(errors.AccountError, match="expired or revoked"):
         _token_start(store)
+
+
+# --- organization ---
+
+
+@pytest.mark.parametrize("organization", ["Acme", "ACME", "1"])
+def test_organization_accepted(server, organization):
+    connect(url=HOST, username="u", password="p", organization=organization)
+
+
+def _connect_password(**kwargs: Any) -> DocuwareClient:
+    return connect(url=HOST, username="u", password="p", **kwargs)
+
+
+def _connect_client_credentials(**kwargs: Any) -> DocuwareClient:
+    return connect(url=HOST, authenticator=ClientCredentialsAuthenticator("c", "s"), **kwargs)
+
+
+def _connect_store(**kwargs: Any) -> DocuwareClient:
+    return connect(credential_store=MemoryStore(_pkce_bundle()), **kwargs)
+
+
+@pytest.mark.parametrize(
+    "login", [_connect_password, _connect_client_credentials, _connect_store]
+)
+@pytest.mark.parametrize("from_env", [True, False])
+def test_organization_mismatch_raises(server, monkeypatch, login, from_env):
+    kwargs = {} if from_env else {"organization": "Other"}
+    if from_env:
+        monkeypatch.setenv("DW_ORG", "Other")
+    with pytest.raises(errors.AccountError, match="'Other' is not available.*'Acme'"):
+        login(**kwargs)
+
+
+def test_organization_mismatch_does_not_save(server):
+    store = MemoryStore()
+    with pytest.raises(errors.AccountError):
+        _connect_password(organization="Other", credential_store=store)
+    assert store.saves == []

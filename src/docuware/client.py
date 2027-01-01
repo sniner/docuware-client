@@ -94,6 +94,9 @@ class DocuwareClient(types.DocuwareClientP):
         want to drive the login step explicitly. :func:`connect` is the
         high-level wrapper that covers the common cases.
 
+        If ``organization`` is given (here or to the authenticator), the login fails
+        with :class:`AccountError` unless the user has access to it.
+
         Backwards-compat fallback: if no authenticator was passed to the
         constructor, the ``username`` / ``password`` / ``organization`` kwargs
         build a :class:`PasswordGrantAuthenticator` on the fly.
@@ -106,7 +109,20 @@ class DocuwareClient(types.DocuwareClientP):
             )
         self.conn.authenticator.login(self.conn)
         self._init_platform()
+        wanted = organization or getattr(self.conn.authenticator, "organization", None)
+        if wanted:
+            self._require_organization(wanted)
         return self
+
+    def _require_organization(self, key: str) -> None:
+        # The login request has no parameter for the organization, the server derives
+        # it from the user. Without this check a wrong name would go unnoticed.
+        available = list(self.organizations)
+        if structs.first_item_by_id_or_name(available, key, default=None) is None:
+            names = ", ".join(repr(org.name) for org in available) or "none"
+            raise errors.AccountError(
+                f"Organization {key!r} is not available to this user (available: {names})"
+            )
 
     def _init_platform(self) -> None:
         res = self.conn.get_json("/DocuWare/Platform")
@@ -173,6 +189,8 @@ def connect(
                           Mutually exclusive with ``credential_store``.
         timeout:          Request timeout in seconds. Defaults to ``DW_TIMEOUT``
                           env var, or 30 s.
+        organization:     Name or ID of the organization, or ``DW_ORG`` env. Raises
+                          :class:`AccountError` if the user has no access to it.
     """
     if credentials_file is not None and credential_store is not None:
         raise ValueError("credentials_file and credential_store are mutually exclusive")
@@ -180,6 +198,7 @@ def connect(
         credential_store = persistence.JsonFileCredentialStore(credentials_file)
 
     file_creds = credential_store.load() if credential_store is not None else None
+    org = organization or os.environ.get("DW_ORG")
 
     # --- Path 1: explicit authenticator ---
     if authenticator is not None:
@@ -203,7 +222,7 @@ def connect(
             authenticator=authenticator,
         )
         try:
-            client.login()
+            client.login(organization=org)
             if retry:
                 # DocuWare serves the platform root to anyone, so login() succeeds
                 # with expired tokens as well. The organizations need a valid one.
@@ -213,7 +232,7 @@ def connect(
                 raise
             log.info("Stored tokens were rejected, starting a new login")
             client.logoff()
-            client.login()
+            client.login(organization=org)
         if credential_store is not None:
             _save_bundle(
                 credential_store,
@@ -235,7 +254,7 @@ def connect(
             verify_certificate=verify_certificate,
             timeout=timeout,
             authenticator=rebuilt,
-        ).login()
+        ).login(organization=org)
         _save_bundle(
             credential_store,
             {**rebuilt.to_bundle(), "url": resolved_url},
@@ -247,7 +266,7 @@ def connect(
     resolved_url = url or os.environ.get("DW_URL") or (file_creds or {}).get("url")
     user = username or os.environ.get("DW_USERNAME") or (file_creds or {}).get("username")
     passwd = password or os.environ.get("DW_PASSWORD") or (file_creds or {}).get("password")
-    org = organization or os.environ.get("DW_ORG") or (file_creds or {}).get("organization")
+    org = org or (file_creds or {}).get("organization")
 
     if not resolved_url:
         raise errors.AccountError(
