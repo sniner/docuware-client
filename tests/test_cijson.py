@@ -10,6 +10,7 @@ from docuware import cidict, cijson
 
 # --- loads() / dumps() round-trip ---
 
+
 def test_loads_case_insensitive_access():
     data = cijson.loads('{"Key": "value"}')
     assert data["Key"] == "value"
@@ -40,6 +41,7 @@ def test_round_trip():
 
 
 # --- load() / dump() file I/O ---
+
 
 def test_dump_and_load_stringio():
     data = {"Alpha": "beta", "Count": 10}
@@ -72,6 +74,7 @@ def test_load_returns_case_insensitive(tmp_path):
 
 # --- CIJSONEncoder ---
 
+
 def test_encoder_handles_case_insensitive_dict():
     d = cidict.CaseInsensitiveDict({"Key": "val"})
     result = json.dumps(d, cls=cijson.CIJSONEncoder)
@@ -88,6 +91,7 @@ def test_encoder_raises_for_unknown_type():
 
 
 # --- print_json() ---
+
 
 def test_print_json_output(capsys):
     cijson.print_json({"Hello": "world"})

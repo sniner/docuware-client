@@ -266,8 +266,9 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 
 ```python
 # 0.7.x — manual PKCE boilerplate, ~130 lines copied from examples
-client = connect_with_tokens(url, access_token, refresh_token,
-                             token_endpoint, client_id, token_store=...)
+client = connect_with_tokens(
+    url, access_token, refresh_token, token_endpoint, client_id, token_store=...
+)
 
 # 0.8.0 — five-line equivalent
 client = connect(

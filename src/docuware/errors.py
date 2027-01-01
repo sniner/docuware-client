@@ -83,7 +83,10 @@ class TokenRequestError(ResourceError, httpx.HTTPStatusError):
         status_code = cause.response.status_code
         message = f"Token request failed: HTTP {status_code}"
         httpx.HTTPStatusError.__init__(
-            self, message, request=cause.request, response=cause.response
+            self,
+            message,
+            request=cause.request,
+            response=cause.response,
         )
         self.url = None
         self.status_code = status_code
@@ -99,10 +102,16 @@ class ConnectionFailedError(DocuwareClientException, httpx.TransportError):
 
 
 @functools.lru_cache(maxsize=None)
-def _connection_failed_class(cause: Type[httpx.TransportError]) -> Type[ConnectionFailedError]:
+def _connection_failed_class(
+    cause: Type[httpx.TransportError],
+) -> Type[ConnectionFailedError]:
     if issubclass(ConnectionFailedError, cause):
         return ConnectionFailedError
-    return type("ConnectionFailedError", (ConnectionFailedError, cause), {"__module__": __name__})
+    return type(
+        "ConnectionFailedError",
+        (ConnectionFailedError, cause),
+        {"__module__": __name__},
+    )
 
 
 @contextlib.contextmanager
@@ -111,7 +120,10 @@ def translate_transport_errors(url: str) -> Iterator[None]:
     try:
         yield
     except httpx.TransportError as exc:
-        error = _connection_failed_class(type(exc))(str(exc) or type(exc).__name__, url=url)
+        error = _connection_failed_class(type(exc))(
+            str(exc) or type(exc).__name__,
+            url=url,
+        )
         with contextlib.suppress(RuntimeError):  # raised if exc has no request
             error.request = exc.request
         raise error from exc

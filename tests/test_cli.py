@@ -17,7 +17,8 @@ def test_login_passes_url_to_connect(monkeypatch, tmp_path):
     monkeypatch.setattr("docuware.connect", lambda **kwargs: calls.append(kwargs))
     cred_file = str(tmp_path / "cred")
     monkeypatch.setattr(
-        "sys.argv", ["dw-client", "--credentials-file", cred_file, "login", "--url", URL]
+        "sys.argv",
+        ["dw-client", "--credentials-file", cred_file, "login", "--url", URL],
     )
     with pytest.raises(SystemExit) as exc:
         dw.main()

@@ -111,7 +111,10 @@ class Connection(types.ConnectionP):
         u = urlparse.urlsplit(path)
         q = "&".join(
             ([u.query] if u.query else [])
-            + [f"{urlparse.quote_plus(k)}={urlparse.quote_plus(v)}" for k, v in query.items()]
+            + [
+                f"{urlparse.quote_plus(k)}={urlparse.quote_plus(v)}"
+                for k, v in query.items()
+            ],
         )
         return urlparse.urlunsplit(u._replace(query=q))
 
@@ -189,7 +192,11 @@ class Connection(types.ConnectionP):
     ) -> Any:
         headers = {**headers, **ACCEPT_JSON} if headers else ACCEPT_JSON
         resp = self.post(path, headers=headers, json=json, data=data)
-        return cijson.loads(resp.text) if self._case_insensitive else stdjson.loads(resp.text)
+        return (
+            cijson.loads(resp.text)
+            if self._case_insensitive
+            else stdjson.loads(resp.text)
+        )
 
     def post_text(
         self,
@@ -231,7 +238,11 @@ class Connection(types.ConnectionP):
     ) -> Any:
         headers = {**headers, **ACCEPT_JSON} if headers else ACCEPT_JSON
         resp = self.put(path, headers=headers, params=params, json=json, data=data)
-        return cijson.loads(resp.text) if self._case_insensitive else stdjson.loads(resp.text)
+        return (
+            cijson.loads(resp.text)
+            if self._case_insensitive
+            else stdjson.loads(resp.text)
+        )
 
     def put_text(
         self,
@@ -263,7 +274,11 @@ class Connection(types.ConnectionP):
     def get_json(self, path: str, headers: Optional[Dict[str, str]] = None) -> Any:
         headers = {**headers, **ACCEPT_JSON} if headers else ACCEPT_JSON
         resp = self.get(path, headers=headers)
-        return cijson.loads(resp.text) if self._case_insensitive else stdjson.loads(resp.text)
+        return (
+            cijson.loads(resp.text)
+            if self._case_insensitive
+            else stdjson.loads(resp.text)
+        )
 
     def get_text(self, path: str, headers: Optional[Dict[str, str]] = None) -> str:
         headers = {**headers, **ACCEPT_TEXT} if headers else ACCEPT_TEXT
@@ -302,7 +317,7 @@ class Connection(types.ConnectionP):
         content_type = resp.headers.get("Content-Type", "application/octet-stream")
         content_length = resp.headers.get("Content-Length")
         filename = parser.content_disposition_filename(
-            resp.headers.get("Content-Disposition", "")
+            resp.headers.get("Content-Disposition", ""),
         )
         # Content-Length refers to the wire size; httpx decompresses
         # encoded bodies, so the check only holds for identity encoding.

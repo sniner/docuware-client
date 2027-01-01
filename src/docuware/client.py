@@ -12,10 +12,10 @@ log = logging.getLogger(__name__)
 
 
 _METHOD_REGISTRY: Dict[str, Type[auth.Authenticator]] = {
-    "password":           auth.PasswordGrantAuthenticator,
+    "password": auth.PasswordGrantAuthenticator,
     "client_credentials": auth.ClientCredentialsAuthenticator,
-    "pkce":               auth.PkceAuthenticator,
-    "token":              auth.TokenAuthenticator,
+    "pkce": auth.PkceAuthenticator,
+    "token": auth.TokenAuthenticator,
 }
 
 
@@ -73,13 +73,22 @@ class DocuwareClient(types.DocuwareClientP):
     @property
     def organizations(self) -> Iterator[types.OrganizationP]:
         result = self.conn.get_json(self.endpoints["organizations"])
-        return (organization.Organization(org, self) for org in result.get("Organization", []))
+        return (
+            organization.Organization(org, self) for org in result.get("Organization", [])
+        )
 
     def organization(
-        self, key: str, *, required: bool = False
+        self,
+        key: str,
+        *,
+        required: bool = False,
     ) -> Optional[types.OrganizationP]:
         """Access organization by id or name."""
-        return structs.first_item_by_id_or_name(self.organizations, key, required=required)
+        return structs.first_item_by_id_or_name(
+            self.organizations,
+            key,
+            required=required,
+        )
 
     def login(
         self,
@@ -121,7 +130,7 @@ class DocuwareClient(types.DocuwareClientP):
         if structs.first_item_by_id_or_name(available, key, default=None) is None:
             names = ", ".join(repr(org.name) for org in available) or "none"
             raise errors.AccountError(
-                f"Organization {key!r} is not available to this user (available: {names})"
+                f"Organization {key!r} is not available to this user (available: {names})",
             )
 
     def _init_platform(self) -> None:
@@ -206,7 +215,7 @@ def connect(
         resolved_url = url or os.environ.get("DW_URL") or (file_creds or {}).get("url")
         if not resolved_url:
             raise errors.AccountError(
-                "URL is required (arg, env DW_URL, or credential_store containing 'url')"
+                "URL is required (arg, env DW_URL, or credential_store containing 'url')",
             )
         resumed = (
             file_creds is not None
@@ -249,7 +258,9 @@ def connect(
         rebuilt = _authenticator_from_bundle(file_creds)
         resolved_url = url or os.environ.get("DW_URL") or file_creds.get("url")
         if not resolved_url:
-            raise errors.AccountError("URL is required (arg, env DW_URL, or 'url' in store)")
+            raise errors.AccountError(
+                "URL is required (arg, env DW_URL, or 'url' in store)",
+            )
         assert credential_store is not None  # narrowed by `file_creds` truthiness
         rebuilt.add_store(credential_store, url=resolved_url)
         client = DocuwareClient(
@@ -268,16 +279,20 @@ def connect(
     # --- Path 3: legacy password flow (Arg > Env > Store) ---
     resolved_url = url or os.environ.get("DW_URL") or (file_creds or {}).get("url")
     user = username or os.environ.get("DW_USERNAME") or (file_creds or {}).get("username")
-    passwd = password or os.environ.get("DW_PASSWORD") or (file_creds or {}).get("password")
+    passwd = (
+        password or os.environ.get("DW_PASSWORD") or (file_creds or {}).get("password")
+    )
     org = org or (file_creds or {}).get("organization")
 
     if not resolved_url:
         raise errors.AccountError(
-            "URL is required (arg, env DW_URL, or .credentials file)"
+            "URL is required (arg, env DW_URL, or .credentials file)",
         )
 
     client = DocuwareClient(
-        resolved_url, verify_certificate=verify_certificate, timeout=timeout,
+        resolved_url,
+        verify_certificate=verify_certificate,
+        timeout=timeout,
     )
     client.login(username=user, password=passwd, organization=org)
 
@@ -338,7 +353,7 @@ def connect_with_tokens(
     if token_store is not None and on_token_refresh is not None:
         raise ValueError(
             "token_store and on_token_refresh are mutually exclusive — "
-            "the store's save() is used as the refresh callback"
+            "the store's save() is used as the refresh callback",
         )
 
     if token_store is not None:
@@ -349,13 +364,13 @@ def connect_with_tokens(
             if not (stored_access and stored_refresh):
                 raise errors.AccountError(
                     "token_store returned an incomplete bundle "
-                    "(missing access_token or refresh_token)"
+                    "(missing access_token or refresh_token)",
                 )
             if (access_token and access_token != stored_access) or (
                 refresh_token and refresh_token != stored_refresh
             ):
                 log.info(
-                    "token_store contains tokens; ignoring explicit access_token/refresh_token"
+                    "token_store contains tokens; ignoring explicit access_token/refresh_token",
                 )
             access_token = stored_access
             refresh_token = stored_refresh
@@ -366,13 +381,13 @@ def connect_with_tokens(
         elif not (access_token and refresh_token):
             raise errors.AccountError(
                 "token_store is empty and no explicit access_token/refresh_token "
-                "given — run the PKCE login first to seed the store"
+                "given — run the PKCE login first to seed the store",
             )
 
     if not access_token or not refresh_token:
         raise errors.AccountError(
             "access_token and refresh_token are required "
-            "(or supply a populated token_store)"
+            "(or supply a populated token_store)",
         )
     if not token_endpoint or not client_id:
         raise errors.AccountError("token_endpoint and client_id are required")

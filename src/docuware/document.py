@@ -20,7 +20,9 @@ class Document:
         self.modified = utils.datetime_from_string(config.get("LastModified"))
         self.created = utils.datetime_from_string(config.get("CreatedAt"))
         self.endpoints = structs.Endpoints(config)
-        self.attachments = [DocumentAttachment(s, self) for s in config.get("Sections", [])]
+        self.attachments = [
+            DocumentAttachment(s, self) for s in config.get("Sections", [])
+        ]
         self._set_fields(config.get("Fields", []))
         self._deleted: bool = False
 
@@ -35,12 +37,18 @@ class Document:
     def client(self) -> types.DocuwareClientP:
         return self.file_cabinet.organization.client
 
-    def field(self, key: str, default: Optional[Any] = None) -> Optional[fields.FieldValue]:
+    def field(
+        self,
+        key: str,
+        default: Optional[Any] = None,
+    ) -> Optional[fields.FieldValue]:
         return structs.first_item_by_id_or_name(self.fields, key, default=default)
 
     @staticmethod
     def _download(
-        client: types.DocuwareClientP, endpoint: str, keep_annotations: bool = True
+        client: types.DocuwareClientP,
+        endpoint: str,
+        keep_annotations: bool = True,
     ) -> Tuple[bytes, str, str]:
         return client.conn.get_bytes(
             endpoint,
@@ -77,7 +85,9 @@ class Document:
         json_fields = []
         for key, value in fields.items():
             type_name, value = structs.python_to_dw_field(value)
-            json_fields.append({"FieldName": key, "Item": value, "ItemElementName": type_name})
+            json_fields.append(
+                {"FieldName": key, "Item": value, "ItemElementName": type_name},
+            )
 
         data = {"Field": json_fields}
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
@@ -88,7 +98,7 @@ class Document:
             # platform exposes it at <self>/Fields.
             if "self" not in self.endpoints:
                 raise errors.InternalError(
-                    f"Document {self.id!r} has neither a 'fields' nor a 'self' endpoint"
+                    f"Document {self.id!r} has neither a 'fields' nor a 'self' endpoint",
                 )
             endpoint = self.endpoints["self"] + "/Fields"
 
@@ -99,7 +109,8 @@ class Document:
         return self
 
     def upload_attachment(
-        self, file: Union[pathlib.Path, str, IO[bytes]]
+        self,
+        file: Union[pathlib.Path, str, IO[bytes]],
     ) -> DocumentAttachment:
         self._assert_alive()
         # New sections are posted to the "files" relation; older server
@@ -108,7 +119,7 @@ class Document:
         if not endpoint:
             if "self" not in self.endpoints:
                 raise errors.InternalError(
-                    f"Document {self.id!r} has no endpoint to upload an attachment to"
+                    f"Document {self.id!r} has no endpoint to upload an attachment to",
                 )
             endpoint = self.endpoints["self"] + "/Sections"
 
@@ -151,13 +162,15 @@ class Document:
         # Unexpected response shape: reload the document and find the new
         # section by its original filename
         doc_data = self.client.conn.get_json(self.endpoints["self"])
-        self.attachments = [DocumentAttachment(s, self) for s in doc_data.get("Sections", [])]
+        self.attachments = [
+            DocumentAttachment(s, self) for s in doc_data.get("Sections", [])
+        ]
         for att in reversed(self.attachments):
             if att.filename and utils.nfc(att.filename) == filename:
                 return att
 
         raise errors.InternalError(
-            f"Attachment {filename!r} uploaded but not found in reloaded document"
+            f"Attachment {filename!r} uploaded but not found in reloaded document",
         )
 
     def __str__(self) -> str:
@@ -203,7 +216,7 @@ class DocumentAttachment:
         if not endpoint:
             raise errors.DataError(
                 "Attachment has no textshot endpoint; "
-                "the file cabinet may not be fulltext-indexed or the document has not been processed yet"
+                "the file cabinet may not be fulltext-indexed or the document has not been processed yet",
             )
         return textshot.TextShot(self.client.conn.get_json(endpoint))
 
@@ -215,10 +228,13 @@ class DocumentAttachment:
         # way to recover when it is missing.
         if "self" not in self.endpoints:
             raise errors.InternalError(
-                f"Attachment {self.id!r} has no self endpoint, cannot delete"
+                f"Attachment {self.id!r} has no self endpoint, cannot delete",
             )
         self.client.conn.delete(self.endpoints["self"])
-        if isinstance(self.document.attachments, list) and self in self.document.attachments:
+        if (
+            isinstance(self.document.attachments, list)
+            and self in self.document.attachments
+        ):
             self.document.attachments.remove(self)
 
     def __str__(self) -> str:

@@ -1,4 +1,5 @@
 """connect() called the way the README and docs/oauth2-setup.md show it."""
+
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
@@ -58,12 +59,22 @@ class Server:
             return httpx.Response(200, json={"access_token": self.access_token})
         if path == "/DocuWare/Platform":
             links = [{"rel": "organizations", "href": "/DocuWare/Platform/Organizations"}]
-            return httpx.Response(200, json={"Version": "7.11", "Links": links, "Resources": []})
+            return httpx.Response(
+                200,
+                json={"Version": "7.11", "Links": links, "Resources": []},
+            )
         if request.headers.get("Authorization") != f"Bearer {self.access_token}":
             return httpx.Response(401)
         return httpx.Response(200, json={"Organization": [{"Id": "1", "Name": "Acme"}]})
 
-    def refresh(self, url: str, *, data: Dict[str, Any], verify: bool, **_: Any) -> httpx.Response:
+    def refresh(
+        self,
+        url: str,
+        *,
+        data: Dict[str, Any],
+        verify: bool,
+        **_: Any,
+    ) -> httpx.Response:
         self.refresh_verify.append(verify)
         request = httpx.Request("POST", url)
         if data["refresh_token"] != self.refresh_token:
@@ -120,7 +131,10 @@ def _browser_login(auth: PkceAuthenticator, server: Server):
 # --- URL without scheme ---
 
 
-@pytest.mark.parametrize("url", [HOST, "acme", f"https://{HOST}", f"https://{HOST}/DocuWare"])
+@pytest.mark.parametrize(
+    "url",
+    [HOST, "acme", f"https://{HOST}", f"https://{HOST}/DocuWare"],
+)
 def test_url_forms_password(server, url):
     assert _org_names(connect(url=url, username="u", password="p")) == ["Acme"]
 
@@ -181,7 +195,11 @@ def test_pkce_rejected_tokens_fall_back_to_browser(server):
 def test_pkce_ignores_tokens_of_another_login(server, stored):
     auth = PkceAuthenticator(client_id="cid")
     with _browser_login(auth, server) as flow:
-        connect(url=HOST, authenticator=auth, credential_store=MemoryStore(_pkce_bundle(**stored)))
+        connect(
+            url=HOST,
+            authenticator=auth,
+            credential_store=MemoryStore(_pkce_bundle(**stored)),
+        )
     flow.assert_called_once()
 
 
@@ -220,7 +238,13 @@ def test_refresh_saves_and_calls_user_callback(server):
         assert store.bundle is not None
         calls.append((bundle["refresh_token"], store.bundle["refresh_token"]))
 
-    auth = TokenAuthenticator("expired", "RT1", TOKEN_ENDPOINT, "cid", on_token_refresh=callback)
+    auth = TokenAuthenticator(
+        "expired",
+        "RT1",
+        TOKEN_ENDPOINT,
+        "cid",
+        on_token_refresh=callback,
+    )
     _org_names(connect(url=HOST, authenticator=auth, credential_store=store))
     # the store is already up to date when the callback runs
     assert calls == [("RT1+", "RT1+")]
@@ -232,7 +256,11 @@ def test_add_store_twice_replaces_the_first_store(server):
     first, second = MemoryStore(), MemoryStore()
     calls: List[Dict[str, Any]] = []
     auth = TokenAuthenticator(
-        "expired", "RT1", TOKEN_ENDPOINT, "cid", on_token_refresh=calls.append
+        "expired",
+        "RT1",
+        TOKEN_ENDPOINT,
+        "cid",
+        on_token_refresh=calls.append,
     )
     auth.add_store(first, url="first")
     auth.add_store(second, url=HOST)
@@ -245,7 +273,11 @@ def test_add_store_twice_replaces_the_first_store(server):
 # --- bring your own token: the same initial tokens are passed on every start ---
 
 
-def _token_start(store: MemoryStore, access: str = "AT1", refresh: str = "RT1") -> TokenAuthenticator:
+def _token_start(
+    store: MemoryStore,
+    access: str = "AT1",
+    refresh: str = "RT1",
+) -> TokenAuthenticator:
     auth = TokenAuthenticator(access, refresh, TOKEN_ENDPOINT, "cid")
     _org_names(connect(url=HOST, authenticator=auth, credential_store=store))
     return auth
@@ -295,7 +327,11 @@ def _connect_password(**kwargs: Any) -> DocuwareClient:
 
 
 def _connect_client_credentials(**kwargs: Any) -> DocuwareClient:
-    return connect(url=HOST, authenticator=ClientCredentialsAuthenticator("c", "s"), **kwargs)
+    return connect(
+        url=HOST,
+        authenticator=ClientCredentialsAuthenticator("c", "s"),
+        **kwargs,
+    )
 
 
 def _connect_store(**kwargs: Any) -> DocuwareClient:
@@ -303,7 +339,8 @@ def _connect_store(**kwargs: Any) -> DocuwareClient:
 
 
 @pytest.mark.parametrize(
-    "login", [_connect_password, _connect_client_credentials, _connect_store]
+    "login",
+    [_connect_password, _connect_client_credentials, _connect_store],
 )
 @pytest.mark.parametrize("from_env", [True, False])
 def test_organization_mismatch_raises(server, monkeypatch, login, from_env):
@@ -328,7 +365,12 @@ def test_explicit_password_wins_over_stored_tokens(server):
     store = MemoryStore(_pkce_bundle())
     client = connect(username="u", password="p", credential_store=store)
     assert isinstance(client.conn.authenticator, PasswordGrantAuthenticator)
-    assert store.bundle == {"method": "password", "url": HOST, "username": "u", "password": "p"}
+    assert store.bundle == {
+        "method": "password",
+        "url": HOST,
+        "username": "u",
+        "password": "p",
+    }
 
 
 def test_password_from_environment_does_not_replace_stored_tokens(server, monkeypatch):

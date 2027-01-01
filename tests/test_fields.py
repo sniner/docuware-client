@@ -30,6 +30,7 @@ def _make_config(**kwargs):
 
 # --- FieldValue base class ---
 
+
 def test_field_value_attributes():
     config = _make_config()
     fv = FieldValue(config)
@@ -63,14 +64,18 @@ def test_field_value_str_contains_all_parts():
 
 # --- from_config() dispatch ---
 
-@pytest.mark.parametrize("type_name,expected_cls,item", [
-    ("String", StringFieldValue, None),
-    ("Keywords", KeywordsFieldValue, {"Keyword": []}),
-    ("Int", IntFieldValue, None),
-    ("Decimal", DecimalFieldValue, None),
-    ("Date", DateTimeFieldValue, None),
-    ("DateTime", DateTimeFieldValue, None),
-])
+
+@pytest.mark.parametrize(
+    "type_name,expected_cls,item",
+    [
+        ("String", StringFieldValue, None),
+        ("Keywords", KeywordsFieldValue, {"Keyword": []}),
+        ("Int", IntFieldValue, None),
+        ("Decimal", DecimalFieldValue, None),
+        ("Date", DateTimeFieldValue, None),
+        ("DateTime", DateTimeFieldValue, None),
+    ],
+)
 def test_from_config_dispatch(type_name, expected_cls, item):
     config = {"ItemElementName": type_name, "Item": item}
     result = FieldValue.from_config(config)
@@ -92,6 +97,7 @@ def test_from_config_case_insensitive(type_name):
 
 # --- StringFieldValue ---
 
+
 def test_string_field_value_converts_to_str():
     config = _make_config(ItemElementName="String", Item=42)
     fv = StringFieldValue(config)
@@ -106,12 +112,18 @@ def test_string_field_value_none():
 
 
 def test_string_field_value_str_contains_text():
-    config = _make_config(FieldLabel="Subject", FieldName="SUBJECT", ItemElementName="String", Item="Hello")
+    config = _make_config(
+        FieldLabel="Subject",
+        FieldName="SUBJECT",
+        ItemElementName="String",
+        Item="Hello",
+    )
     fv = StringFieldValue(config)
     assert "Text" in str(fv)
 
 
 # --- KeywordsFieldValue ---
+
 
 def test_keywords_field_value_extracts_list():
     config = _make_config(
@@ -140,6 +152,7 @@ def test_keywords_field_value_null_item():
 
 # --- IntFieldValue ---
 
+
 def test_int_field_value_valid():
     config = _make_config(ItemElementName="Int", Item="42")
     fv = IntFieldValue(config)
@@ -166,12 +179,18 @@ def test_int_field_value_non_scalar_item():
 
 
 def test_int_field_value_str_contains_integer():
-    config = _make_config(FieldLabel="Count", FieldName="CNT", ItemElementName="Int", Item="5")
+    config = _make_config(
+        FieldLabel="Count",
+        FieldName="CNT",
+        ItemElementName="Int",
+        Item="5",
+    )
     fv = IntFieldValue(config)
     assert "Integer" in str(fv)
 
 
 # --- DecimalFieldValue ---
+
 
 def test_decimal_field_value_valid():
     config = _make_config(ItemElementName="Decimal", Item="3.14")
@@ -192,12 +211,18 @@ def test_decimal_field_value_invalid():
 
 
 def test_decimal_field_value_str_contains_decimal():
-    config = _make_config(FieldLabel="Price", FieldName="PRICE", ItemElementName="Decimal", Item="9.99")
+    config = _make_config(
+        FieldLabel="Price",
+        FieldName="PRICE",
+        ItemElementName="Decimal",
+        Item="9.99",
+    )
     fv = DecimalFieldValue(config)
     assert "Decimal" in str(fv)
 
 
 # --- DateTimeFieldValue ---
+
 
 def test_datetime_field_value_date_type():
     # /Date(86400000)/ = 1 day after epoch; result type must be date (not datetime)

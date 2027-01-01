@@ -113,7 +113,7 @@ def parse_search_condition(text: str) -> Tuple[str, List[str]]:
                 state = _SCState.VALUE_START
             else:
                 raise errors.SearchConditionError(
-                    f"Invalid search condition {text!r}: unexpected character {ch!r}"
+                    f"Invalid search condition {text!r}: unexpected character {ch!r}",
                 )
         elif state == _SCState.VALUE_START:
             value = ""

@@ -87,6 +87,7 @@ def test_default_path_when_no_arg(monkeypatch, tmp_path):
     """No-arg construction uses default_credentials_file()."""
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     from docuware.utils import default_credentials_file
+
     store = JsonFileCredentialStore()
     assert store.path == pathlib.Path(default_credentials_file()).expanduser()
 
@@ -96,9 +97,11 @@ def test_default_path_when_no_arg(monkeypatch, tmp_path):
 
 def test_tokenstore_subclassing_warns():
     with pytest.warns(DeprecationWarning, match="TokenStore is deprecated"):
+
         class _TS(TokenStore):
             def load(self):
                 return None
+
             def save(self, bundle):
                 pass
 
@@ -111,8 +114,10 @@ def test_tokenstore_subclass_still_works_as_credential_store():
         class _LegacyStore(TokenStore):
             def __init__(self):
                 self.bundle = None
+
             def load(self):
                 return self.bundle
+
             def save(self, bundle):
                 self.bundle = dict(bundle)
 

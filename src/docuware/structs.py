@@ -56,13 +56,13 @@ class ResourcePattern:
             )
             if strict and n <= 0:
                 raise errors.InternalError(
-                    f"Key '{name}' not found in pattern '{self.pattern}'"
+                    f"Key '{name}' not found in pattern '{self.pattern}'",
                 )
         if strict:
             f = re.findall(r"\{(\w+)\}", s)
             if f:
                 raise errors.InternalError(
-                    f"Pattern '{self.pattern}' incomplete, missing fields: {', '.join(f)}"
+                    f"Pattern '{self.pattern}' incomplete, missing fields: {', '.join(f)}",
                 )
         return s
 

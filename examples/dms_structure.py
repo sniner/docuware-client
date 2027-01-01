@@ -11,7 +11,10 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 def main():
     try:
-        client = connect(verify_certificate=False, credential_store=JsonFileCredentialStore())
+        client = connect(
+            verify_certificate=False,
+            credential_store=JsonFileCredentialStore(),
+        )
     except docuware.DocuwareClientException as e:
         print(f"Connection failed: {e}")
         sys.exit(1)

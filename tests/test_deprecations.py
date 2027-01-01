@@ -3,6 +3,7 @@
 Companion to :mod:`tests.test_persistence` (which covers the ``TokenStore``
 → ``CredentialStore`` deprecation).
 """
+
 from __future__ import annotations
 
 import warnings

@@ -33,7 +33,9 @@ def test_quote_parens():
 
 
 def test_quote_idempotent():
-    assert quote_value("Gutschrift \\(eingehend\\)", PARTIAL) == "Gutschrift \\(eingehend\\)"
+    assert (
+        quote_value("Gutschrift \\(eingehend\\)", PARTIAL) == "Gutschrift \\(eingehend\\)"
+    )
 
 
 def test_quote_no_special_chars():
@@ -73,6 +75,7 @@ def test_quote_multiple_parens():
 
 # --- safe_str() ---
 
+
 def test_safe_str_printable_chars():
     assert safe_str("hello world") == "hello world"
 
@@ -98,6 +101,7 @@ def test_safe_str_int_input():
 
 
 # --- _parse_timestamp() via datetime_from_string() ---
+
 
 def test_datetime_from_string_negative_timestamp_is_missing():
     # Pre-1970 timestamps mark corrupted/absent dates; they must not break
@@ -125,6 +129,7 @@ def test_datetime_from_string_overflow_timestamp():
 
 
 # --- datetime_from_string() auto_date ---
+
 
 def test_datetime_from_string_auto_date_midnight():
     dt = datetime(2024, 1, 15, 0, 0, 0)
@@ -155,6 +160,7 @@ def test_datetime_from_string_zero_timestamp():
 
 
 # --- datetime_to_string() / date_to_string() round-trip ---
+
 
 def test_datetime_to_string_round_trip():
     dt = datetime(2024, 6, 15, 14, 30, 0)
@@ -208,6 +214,7 @@ def test_sanitize_filename_empty_and_dot_names_fall_back_to_default():
 
 # --- unique_filename() ---
 
+
 def test_unique_filename_nonexistent(tmp_path):
     path = tmp_path / "new_file.txt"
     assert unique_filename(path) == path
@@ -238,6 +245,7 @@ def test_unique_filename_limit_exceeded(tmp_path, monkeypatch):
 
 # --- default_credentials_file() ---
 
+
 def test_default_credentials_file_local(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     local = tmp_path / ".credentials"
@@ -266,6 +274,7 @@ def test_default_credentials_file_fallback(tmp_path, monkeypatch):
 
 # --- write_binary_file() ---
 
+
 def test_write_binary_file_writes_content(tmp_path):
     path = tmp_path / "output.bin"
     data = b"hello world"
@@ -282,6 +291,7 @@ def test_write_binary_file_returns_path(tmp_path):
 
 # --- random_password() ---
 
+
 def test_random_password_default_length():
     assert len(random_password()) == 16
 
@@ -291,15 +301,19 @@ def test_random_password_custom_length():
 
 
 def test_random_password_valid_chars():
-    allowed = set("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.,;:-_/+=")
+    allowed = set(
+        "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.,;:-_/+=",
+    )
     pw = random_password(200)
     assert all(c in allowed for c in pw)
 
 
 # --- atomic_json_write() ---
 
+
 def test_atomic_json_write_creates_file(tmp_path):
     import json
+
     path = tmp_path / "out.json"
     atomic_json_write(path, {"a": 1, "b": [2, 3]})
     assert json.loads(path.read_text(encoding="utf-8")) == {"a": 1, "b": [2, 3]}
@@ -314,6 +328,7 @@ def test_atomic_json_write_creates_parent_dir(tmp_path):
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows has no Unix file modes")
 def test_atomic_json_write_default_mode_is_0o600(tmp_path):
     import os
+
     path = tmp_path / "out.json"
     atomic_json_write(path, {"k": "v"})
     mode = os.stat(path).st_mode & 0o777
@@ -323,6 +338,7 @@ def test_atomic_json_write_default_mode_is_0o600(tmp_path):
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows has no Unix file modes")
 def test_atomic_json_write_custom_mode(tmp_path):
     import os
+
     path = tmp_path / "out.json"
     atomic_json_write(path, {"k": "v"}, mode=0o644)
     mode = os.stat(path).st_mode & 0o777
@@ -331,6 +347,7 @@ def test_atomic_json_write_custom_mode(tmp_path):
 
 def test_atomic_json_write_overwrites_existing(tmp_path):
     import json
+
     path = tmp_path / "out.json"
     path.write_text('{"old": true}', encoding="utf-8")
     atomic_json_write(path, {"new": True})
@@ -339,6 +356,7 @@ def test_atomic_json_write_overwrites_existing(tmp_path):
 
 def test_atomic_json_write_failure_leaves_destination_intact(tmp_path):
     import json
+
     path = tmp_path / "out.json"
     path.write_text('{"old": true}', encoding="utf-8")
 

@@ -18,7 +18,8 @@ def parse_arguments() -> argparse.Namespace:
         return utils.name_key(arg)
 
     parser = argparse.ArgumentParser(
-        formatter_class=argparse.RawDescriptionHelpFormatter, description=__doc__
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description=__doc__,
     )
 
     parser.add_argument(
@@ -37,7 +38,10 @@ def parse_arguments() -> argparse.Namespace:
     # instead of silently connecting and doing nothing.
     subparsers = parser.add_subparsers(dest="subcommand", required=True)
 
-    login_parser = subparsers.add_parser("login", description="Connect to DocuWare server")
+    login_parser = subparsers.add_parser(
+        "login",
+        description="Connect to DocuWare server",
+    )
     login_parser.add_argument(
         "--url",
         type=str,
@@ -49,7 +53,12 @@ def parse_arguments() -> argparse.Namespace:
         type=str,
         help="Password (omit to be prompted; avoids exposing it in the process list)",
     )
-    login_parser.add_argument("--organization", type=str, default=None, help="Organization")
+    login_parser.add_argument(
+        "--organization",
+        type=str,
+        default=None,
+        help="Organization",
+    )
 
     list_parser = subparsers.add_parser("list", description="List all assets")
     list_parser.add_argument(
@@ -101,7 +110,11 @@ def parse_arguments() -> argparse.Namespace:
             "e.g. --order-by Belegdatum:desc --order-by Bestellnummer:asc"
         ),
     )
-    search_parser.add_argument("conditions", nargs="*", help="Search terms: FIELDNAME=VALUE")
+    search_parser.add_argument(
+        "conditions",
+        nargs="*",
+        help="Search terms: FIELDNAME=VALUE",
+    )
 
     get_parser = subparsers.add_parser("get", description="Get a document by ID")
     get_parser.add_argument(
@@ -136,7 +149,10 @@ def parse_arguments() -> argparse.Namespace:
         help="Select a file cabinet by name",
     )
     create_parser.add_argument(
-        "--file", type=pathlib.Path, required=False, help="File to upload (optional)"
+        "--file",
+        type=pathlib.Path,
+        required=False,
+        help="File to upload (optional)",
     )
     create_parser.add_argument("fields", nargs="*", help="Fields: FIELDNAME=VALUE")
 
@@ -150,7 +166,10 @@ def parse_arguments() -> argparse.Namespace:
     update_parser.add_argument("--id", required=True, help="Document ID")
     update_parser.add_argument("fields", nargs="*", help="Fields: FIELDNAME=VALUE")
 
-    attach_parser = subparsers.add_parser("attach", description="Add attachment to document")
+    attach_parser = subparsers.add_parser(
+        "attach",
+        description="Add attachment to document",
+    )
     attach_parser.add_argument(
         "--file-cabinet",
         type=case_insensitive_string_opt,
@@ -159,11 +178,15 @@ def parse_arguments() -> argparse.Namespace:
     )
     attach_parser.add_argument("--id", required=True, help="Document ID")
     attach_parser.add_argument(
-        "--file", type=pathlib.Path, required=True, help="File to attach"
+        "--file",
+        type=pathlib.Path,
+        required=True,
+        help="File to attach",
     )
 
     detach_parser = subparsers.add_parser(
-        "detach", description="Remove attachment from document"
+        "detach",
+        description="Remove attachment from document",
     )
     detach_parser.add_argument(
         "--file-cabinet",
@@ -175,7 +198,8 @@ def parse_arguments() -> argparse.Namespace:
     detach_parser.add_argument("--attachment-id", required=True, help="Attachment ID")
 
     _info_parser = subparsers.add_parser(
-        "info", description="Show some information about this DocuWare installation"
+        "info",
+        description="Show some information about this DocuWare installation",
     )
 
     return parser.parse_args()
@@ -197,9 +221,7 @@ def search_cmd(dw: docuware.Client, args: argparse.Namespace) -> Optional[int]:
 
     dlg = fc.search_dialog()
     if dlg is None:
-        print(
-            f"File cabinet '{args.file_cabinet}' has no search dialog", file=sys.stderr
-        )
+        print(f"File cabinet '{args.file_cabinet}' has no search dialog", file=sys.stderr)
         return 1
 
     order_by: Optional[List[tuple]] = None

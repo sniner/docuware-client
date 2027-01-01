@@ -180,25 +180,27 @@ def _discover_oidc(
         info = fetch_json(info_url)
     except Exception as exc:
         raise errors.OAuthDiscoveryError(
-            f"DocuWare not reachable ({info_url}): {exc}"
+            f"DocuWare not reachable ({info_url}): {exc}",
         ) from exc
 
     try:
         identity_url = (info.get("IdentityServiceUrl") or "").strip()
     except Exception as exc:
         raise errors.OAuthDiscoveryError(
-            f"Could not parse IdentityServiceInfo: {exc}"
+            f"Could not parse IdentityServiceInfo: {exc}",
         ) from exc
 
     if not identity_url:
-        raise errors.OAuthDiscoveryError("IdentityServiceUrl missing in DocuWare response.")
+        raise errors.OAuthDiscoveryError(
+            "IdentityServiceUrl missing in DocuWare response.",
+        )
 
     discovery_url = identity_url.rstrip("/") + "/.well-known/openid-configuration"
     try:
         oidc = fetch_json(discovery_url)
     except Exception as exc:
         raise errors.OAuthDiscoveryError(
-            f"OpenID Connect discovery failed ({discovery_url}): {exc}"
+            f"OpenID Connect discovery failed ({discovery_url}): {exc}",
         ) from exc
 
     return identity_url, oidc
@@ -245,13 +247,17 @@ def discover_oauth_endpoints(
             fields are absent.  Subclasses RuntimeError for backwards
             compatibility.
     """
-    identity_url, oidc = _discover_oidc(docuware_url, verify=verify, fetch_json=fetch_json)
+    identity_url, oidc = _discover_oidc(
+        docuware_url,
+        verify=verify,
+        fetch_json=fetch_json,
+    )
 
     auth_ep = oidc.get("authorization_endpoint", "")
     token_ep = oidc.get("token_endpoint", "")
     if not auth_ep or not token_ep:
         raise errors.OAuthDiscoveryError(
-            "Endpoints missing in OpenID Connect discovery response."
+            "Endpoints missing in OpenID Connect discovery response.",
         )
 
     return OAuthEndpoints(auth_ep, token_ep, identity_url)
@@ -317,7 +323,7 @@ def exchange_pkce_code(
     except httpx.HTTPStatusError as exc:
         if exc.response.status_code == 400:
             raise errors.AccountError(
-                "Authorization code exchange failed — code may be invalid or expired"
+                "Authorization code exchange failed — code may be invalid or expired",
             ) from exc
         raise errors.TokenRequestError(exc) from exc
     return resp.json()

@@ -12,7 +12,9 @@ def test_upload_and_download_attachment(dw_file_cabinet, tmp_path):
     test_content = b"integration test attachment"
     test_file.write_bytes(test_content)
 
-    doc = dw_file_cabinet.create_document(fields={"SUBJECT": "__integration_test_upload__"})
+    doc = dw_file_cabinet.create_document(
+        fields={"SUBJECT": "__integration_test_upload__"},
+    )
     assert doc.id is not None
     try:
         att = doc.upload_attachment(test_file)

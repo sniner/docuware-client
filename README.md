@@ -41,7 +41,9 @@ For existing setups with a real DocuWare user account:
 import docuware
 
 # Credentials from arguments:
-dw = docuware.connect(url="http://localhost", username="...", password="...", organization="...")
+dw = docuware.connect(
+    url="http://localhost", username="...", password="...", organization="..."
+)
 
 # Or from environment variables DW_URL, DW_USERNAME, DW_PASSWORD, DW_ORG:
 dw = docuware.connect()
@@ -61,7 +63,9 @@ First call opens the browser; subsequent calls reuse persisted tokens:
 dw = docuware.connect(
     url="acme.docuware.cloud",
     authenticator=docuware.PkceAuthenticator(client_id="<UUID>"),
-    credential_store=docuware.JsonFileCredentialStore("~/.config/docuware-client/.credentials"),
+    credential_store=docuware.JsonFileCredentialStore(
+        "~/.config/docuware-client/.credentials"
+    ),
 )
 ```
 
@@ -206,7 +210,9 @@ Let's search for some documents:
 for result in dlg.search("DOCNO=123456"):
     print(result)
 # Search for two patterns alternatively:
-for result in dlg.search(["DOCNO=123456", "DOCNO=654321"], operation=docuware.Operation.OR):
+for result in dlg.search(
+    ["DOCNO=123456", "DOCNO=654321"], operation=docuware.Operation.OR
+):
     print(result)
 # Search for documents in a date range (01-31 January 2023):
 for result in dlg.search("DWSTOREDATETIME=2023-01-01T00:00:00,2023-02-01T00:00:00"):
@@ -236,9 +242,9 @@ The escaping behaviour is controlled by the `quote` parameter
 ```python
 import docuware
 
-dlg.search({"NAME": "Müller*"})                           # wildcard preserved
-dlg.search({"NAME": "50%"}, quote=docuware.QuoteMode.NONE)     # no escaping
-dlg.search({"NAME": "a*b"}, quote=docuware.QuoteMode.ALL)      # * escaped
+dlg.search({"NAME": "Müller*"})  # wildcard preserved
+dlg.search({"NAME": "50%"}, quote=docuware.QuoteMode.NONE)  # no escaping
+dlg.search({"NAME": "a*b"}, quote=docuware.QuoteMode.ALL)  # * escaped
 ```
 
 Passing `None` as a field value searches for documents where that field is
@@ -270,12 +276,13 @@ automatically:
 
 ```python
 from datetime import date
+
 # Documents with DOCDATE in January 2023:
 dlg.search({"DOCDATE": [date(2023, 1, 1), date(2023, 1, 31)]})
 # Documents with CUSTOMERNO between 1000 and 2000:
 dlg.search({"CUSTOMERNO": [1000, 2000]})
 # Open-ended ranges — use None for the missing bound:
-dlg.search({"DOCDATE": [date(2023, 1, 1), None]})   # from 2023-01-01 onwards
+dlg.search({"DOCDATE": [date(2023, 1, 1), None]})  # from 2023-01-01 onwards
 dlg.search({"DOCDATE": [None, date(2023, 12, 31)]})  # up to 2023-12-31
 ```
 
@@ -389,7 +396,7 @@ group.add_user(user)
 user.add_to_group(group)
 
 # Deactivate user:
-user.active = False # or True to activate user
+user.active = False  # or True to activate user
 
 # Create a new user:
 user = docuware.User(first_name="John", last_name="Doe")

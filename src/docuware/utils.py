@@ -162,7 +162,9 @@ def unique_filename(path: Union[str, pathlib.Path]) -> pathlib.Path:
     while candidate.exists():
         n += 1
         if n > UNIQUE_FILENAME_LIMIT:
-            raise errors.InternalError(f"Unable to create file {path}: too many duplicates")
+            raise errors.InternalError(
+                f"Unable to create file {path}: too many duplicates",
+            )
         candidate = pathlib.Path(f"{stem}({n}){suffix}")
     return candidate
 
@@ -209,7 +211,9 @@ def atomic_json_write(
     path.parent.mkdir(exist_ok=True, parents=True)
 
     fd, tmp_path = tempfile.mkstemp(
-        dir=str(path.parent), prefix=f".{path.name}.", suffix=".tmp"
+        dir=str(path.parent),
+        prefix=f".{path.name}.",
+        suffix=".tmp",
     )
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:

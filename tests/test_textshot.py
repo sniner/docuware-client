@@ -30,21 +30,45 @@ SAMPLE_TEXTSHOT = {
                     "Ln": [
                         {
                             "Items": [
-                                {"$type": "Word", "Value": "Hello", "L": 100, "T": 200, "W": 300, "H": 40},
+                                {
+                                    "$type": "Word",
+                                    "Value": "Hello",
+                                    "L": 100,
+                                    "T": 200,
+                                    "W": 300,
+                                    "H": 40,
+                                },
                                 {"$type": "Space", "W": 30},
-                                {"$type": "Word", "Value": "World", "L": 430, "T": 200, "W": 300, "H": 40},
-                            ]
+                                {
+                                    "$type": "Word",
+                                    "Value": "World",
+                                    "L": 430,
+                                    "T": 200,
+                                    "W": 300,
+                                    "H": 40,
+                                },
+                            ],
                         },
                         {
                             "Items": [
-                                {"$type": "Word", "Value": "Line2", "L": 100, "T": 260, "W": 300, "H": 40},
-                            ]
+                                {
+                                    "$type": "Word",
+                                    "Value": "Line2",
+                                    "L": 100,
+                                    "T": 260,
+                                    "W": 300,
+                                    "H": 40,
+                                },
+                            ],
                         },
                     ],
                 },
                 {
                     "$type": "PictureZone",  # must be ignored
-                    "L": 0, "T": 0, "W": 100, "H": 100,
+                    "L": 0,
+                    "T": 0,
+                    "W": 100,
+                    "H": 100,
                 },
             ],
         },
@@ -62,7 +86,7 @@ SAMPLE_TEXTSHOT = {
                 },
             ],
         },
-    ]
+    ],
 }
 
 
@@ -152,22 +176,22 @@ SAMPLE_WITH_TABLE = {
                                 "Ln": [
                                     {"Items": [{"$type": "Word", "Value": "Pos"}]},
                                     {"Items": [{"$type": "Word", "Value": "1"}]},
-                                ]
-                            }
+                                ],
+                            },
                         },
                         {
                             "TextZone": {
                                 "Ln": [
                                     {"Items": [{"$type": "Word", "Value": "Steel"}]},
-                                ]
-                            }
+                                ],
+                            },
                         },
                     ],
                 },
                 {"$type": "Rulerline"},
             ],
-        }
-    ]
+        },
+    ],
 }
 
 
@@ -195,15 +219,23 @@ class TestTableZoneParsing(unittest.TestCase):
         """Regression: DocuWare's CaseInsensitiveDict is not a `dict`, so any
         isinstance(x, dict) check would silently drop every cell when called
         through a real connection."""
-        wrapped = CaseInsensitiveDict({
-            "Cz": [
-                CaseInsensitiveDict({
-                    "TextZone": CaseInsensitiveDict({
-                        "Ln": [{"Items": [{"$type": "Word", "Value": "Cell-X"}]}]
-                    })
-                })
-            ]
-        })
+        wrapped = CaseInsensitiveDict(
+            {
+                "Cz": [
+                    CaseInsensitiveDict(
+                        {
+                            "TextZone": CaseInsensitiveDict(
+                                {
+                                    "Ln": [
+                                        {"Items": [{"$type": "Word", "Value": "Cell-X"}]},
+                                    ],
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            },
+        )
         tz = TableZone(wrapped)
         self.assertEqual(len(tz.cells), 1)
         self.assertEqual([w.value for w in tz.words()], ["Cell-X"])
@@ -219,14 +251,21 @@ class TestAttachmentTextshot(unittest.TestCase):
             path = request.url.path
             if path == "/DocuWare/Platform/Home/IdentityServiceInfo":
                 return httpx.Response(
-                    200, json={"IdentityServiceUrl": "https://example.com/DocuWare/Identity"}
+                    200,
+                    json={"IdentityServiceUrl": "https://example.com/DocuWare/Identity"},
                 )
             if path == "/DocuWare/Identity/.well-known/openid-configuration":
-                return httpx.Response(200, json={"token_endpoint": "/DocuWare/Identity/connect/token"})
+                return httpx.Response(
+                    200,
+                    json={"token_endpoint": "/DocuWare/Identity/connect/token"},
+                )
             if path == "/DocuWare/Identity/connect/token":
                 return httpx.Response(200, json={"access_token": "mock_token"})
             if path == "/DocuWare/Platform":
-                return httpx.Response(200, json={"Links": [], "Resources": [], "Version": "7.11"})
+                return httpx.Response(
+                    200,
+                    json={"Links": [], "Resources": [], "Version": "7.11"},
+                )
             if path == "/DocuWare/Platform/FileCabinets/fc1/Sections/sec1":
                 return httpx.Response(
                     200,
@@ -265,9 +304,9 @@ class TestAttachmentTextshot(unittest.TestCase):
                             {
                                 "rel": "self",
                                 "href": "/DocuWare/Platform/FileCabinets/fc1/Sections/sec1",
-                            }
+                            },
                         ],
-                    }
+                    },
                 ],
             },
             self.fc,
@@ -295,9 +334,9 @@ class TestAttachmentTextshot(unittest.TestCase):
                             {
                                 "rel": "self",
                                 "href": "/DocuWare/Platform/FileCabinets/fc1/Sections/no_ts",
-                            }
+                            },
                         ],
-                    }
+                    },
                 ],
             },
             self.fc,
@@ -319,7 +358,7 @@ class TestAttachmentTextshot(unittest.TestCase):
                             {
                                 "rel": "fileDownload",
                                 "href": "/whatever",
-                            }
+                            },
                         ],
                     },
                 )
@@ -329,6 +368,7 @@ class TestAttachmentTextshot(unittest.TestCase):
 
         att = doc.attachments[0]
         from docuware.errors import DataError
+
         with self.assertRaises(DataError):
             att.textshot()
 

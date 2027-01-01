@@ -11,7 +11,9 @@ FieldValueConfigT = Dict[str, Any]
 
 
 class FieldValue:
-    TYPE_TABLE: cidict.CaseInsensitiveDict[Type[FieldValue]] = cidict.CaseInsensitiveDict()
+    TYPE_TABLE: cidict.CaseInsensitiveDict[Type[FieldValue]] = (
+        cidict.CaseInsensitiveDict()
+    )
 
     def __init__(self, config: FieldValueConfigT):
         self.name = str(config.get("FieldLabel") or "")
@@ -57,7 +59,7 @@ class IntFieldValue(FieldValue):
             self.value = None if self.value is None else int(self.value)
         except (ValueError, TypeError) as exc:
             raise errors.DataError(
-                f"Value of field '{self.id}' is expected to be of type integer, found '{self.value}'"
+                f"Value of field '{self.id}' is expected to be of type integer, found '{self.value}'",
             ) from exc
 
     def __str__(self) -> str:
@@ -71,7 +73,7 @@ class DecimalFieldValue(FieldValue):
             self.value = None if self.value is None else float(self.value)
         except (ValueError, TypeError) as exc:
             raise errors.DataError(
-                f"Value of field '{self.id}' is expected to be of type float, found '{self.value}'"
+                f"Value of field '{self.id}' is expected to be of type float, found '{self.value}'",
             ) from exc
 
     def __str__(self) -> str:
@@ -99,5 +101,5 @@ FieldValue.TYPE_TABLE = cidict.CaseInsensitiveDict[Type[FieldValue]](
         "Decimal": DecimalFieldValue,
         "String": StringFieldValue,
         "Keywords": KeywordsFieldValue,
-    }
+    },
 )

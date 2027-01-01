@@ -25,11 +25,13 @@ def _token_handler(token_status: int = 200, token: str = "cc_access"):
         path = req.url.path
         if "/IdentityServiceInfo" in path:
             return httpx.Response(
-                200, json={"IdentityServiceUrl": f"{BASE}/DocuWare/Identity"}
+                200,
+                json={"IdentityServiceUrl": f"{BASE}/DocuWare/Identity"},
             )
         if "openid-configuration" in path:
             return httpx.Response(
-                200, json={"token_endpoint": "/DocuWare/Identity/connect/token"}
+                200,
+                json={"token_endpoint": "/DocuWare/Identity/connect/token"},
             )
         if "/connect/token" in path:
             captured["body"] = req.content.decode()
@@ -55,7 +57,11 @@ def test_login_sets_bearer_and_token():
 def test_login_sends_client_credentials_grant_with_scope():
     handler = _token_handler()
     conn = _conn(handler)
-    auth = ClientCredentialsAuthenticator(client_id="cid", client_secret="sec", scope="myscope")
+    auth = ClientCredentialsAuthenticator(
+        client_id="cid",
+        client_secret="sec",
+        scope="myscope",
+    )
     auth.login(conn)
     body = handler.captured["body"]  # type: ignore[attr-defined]
     assert "grant_type=client_credentials" in body
@@ -80,11 +86,13 @@ def test_authenticate_reacquires_token_no_refresh_path():
         path = req.url.path
         if "/IdentityServiceInfo" in path:
             return httpx.Response(
-                200, json={"IdentityServiceUrl": f"{BASE}/DocuWare/Identity"}
+                200,
+                json={"IdentityServiceUrl": f"{BASE}/DocuWare/Identity"},
             )
         if "openid-configuration" in path:
             return httpx.Response(
-                200, json={"token_endpoint": "/DocuWare/Identity/connect/token"}
+                200,
+                json={"token_endpoint": "/DocuWare/Identity/connect/token"},
             )
         if "/connect/token" in path:
             return httpx.Response(200, json={"access_token": next(tokens)})

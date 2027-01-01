@@ -9,26 +9,33 @@ from docuware.dwcontrol import ControlFile, FieldItem, FieldType
 
 # --- FieldType ---
 
+
 def test_field_type_text():
     assert FieldType.TEXT == "Text"
+
 
 def test_field_type_date():
     assert FieldType.DATE == "Date"
 
+
 def test_field_type_datetime():
     assert FieldType.DATETIME == "DateTime"
+
 
 def test_field_type_keyword():
     assert FieldType.KEYWORD == "Keyword"
 
+
 def test_field_type_memo():
     assert FieldType.MEMO == "Memo"
+
 
 def test_field_type_numeric():
     assert FieldType.NUMERIC == "Numeric"
 
 
 # --- FieldItem.to_dict() ---
+
 
 def test_field_item_to_dict_required_fields():
     item = FieldItem(name="MyField", kind=FieldType.TEXT, value="Hello")
@@ -39,7 +46,12 @@ def test_field_item_to_dict_required_fields():
 
 
 def test_field_item_to_dict_with_attrs():
-    item = FieldItem(name="Amount", kind=FieldType.NUMERIC, value="3.14", attrs={"digits": "2"})
+    item = FieldItem(
+        name="Amount",
+        kind=FieldType.NUMERIC,
+        value="3.14",
+        attrs={"digits": "2"},
+    )
     d = item.to_dict()
     assert d["dbName"] == "Amount"
     assert d["type"] == "Numeric"
@@ -54,6 +66,7 @@ def test_field_item_to_dict_no_attrs():
 
 
 # --- ControlFile.add_field() type detection ---
+
 
 def test_add_field_datetime():
     cf = ControlFile()
@@ -165,6 +178,7 @@ def test_add_field_explicit_type_with_string_value_left_untouched():
 
 
 # --- Fluent interface ---
+
 
 def test_add_field_returns_self():
     cf = ControlFile()
