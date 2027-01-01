@@ -733,3 +733,26 @@ class TokenAuthenticator(_RefreshTokenAuthenticator):
             bundle.get("initial_token_hash") or auth._initial_token_hash
         )
         return auth
+
+
+_BY_METHOD: dict[str, type[Authenticator]] = {
+    cls.METHOD: cls
+    for cls in (
+        PasswordGrantAuthenticator,
+        ClientCredentialsAuthenticator,
+        PkceAuthenticator,
+        TokenAuthenticator,
+    )
+}
+
+
+def authenticator_from_bundle(bundle: dict[str, Any]) -> Authenticator:
+    """Rebuild the authenticator that wrote ``bundle``, see :meth:`Authenticator.to_bundle`.
+
+    Bundles without ``method`` are from versions that only had the password login.
+    """
+    method = bundle.get("method") or PasswordGrantAuthenticator.METHOD
+    cls = _BY_METHOD.get(method)
+    if cls is None:
+        raise errors.AccountError(f"Unknown auth method in credential bundle: {method!r}")
+    return cls.from_bundle(bundle)
