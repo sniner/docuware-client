@@ -63,29 +63,39 @@ def _make_org(get_json_return=None, get_json_side_effect=None):
     mock_org = MagicMock(spec=OrganizationP)
     mock_org.client = mock_client
     mock_org.conn = mock_conn
-    mock_org.endpoints = Endpoints({"Links": [
-        {"rel": "users",    "href": "/DocuWare/Platform/Organizations/o1/Users"},
-        {"rel": "groups",   "href": "/DocuWare/Platform/Organizations/o1/Groups"},
-        {"rel": "userInfo", "href": "/DocuWare/Platform/Organizations/o1/UserInfo"},
-    ]})
+    mock_org.endpoints = Endpoints(
+        {
+            "Links": [
+                {"rel": "users", "href": "/DocuWare/Platform/Organizations/o1/Users"},
+                {"rel": "groups", "href": "/DocuWare/Platform/Organizations/o1/Groups"},
+                {
+                    "rel": "userInfo",
+                    "href": "/DocuWare/Platform/Organizations/o1/UserInfo",
+                },
+            ],
+        },
+    )
     return mock_org, mock_conn
 
 
 def _make_user(org=None, active=False):
     mock_org = org or MagicMock(spec=OrganizationP)
-    u = users.User.from_response({
-        "Id": "42",
-        "Name": "Doe, John",
-        "FirstName": "John",
-        "LastName": "Doe",
-        "EMail": "john@example.com",
-        "DBName": "DOEJOHN",
-        "Active": active,
-        "Links": [
-            {"rel": "self",   "href": "/users/42"},
-            {"rel": "groups", "href": "/users/42/groups"},
-        ],
-    }, mock_org)
+    u = users.User.from_response(
+        {
+            "Id": "42",
+            "Name": "Doe, John",
+            "FirstName": "John",
+            "LastName": "Doe",
+            "EMail": "john@example.com",
+            "DBName": "DOEJOHN",
+            "Active": active,
+            "Links": [
+                {"rel": "self", "href": "/users/42"},
+                {"rel": "groups", "href": "/users/42/groups"},
+            ],
+        },
+        mock_org,
+    )
     return u
 
 
@@ -177,7 +187,8 @@ class TestUserActiveSetter(unittest.TestCase):
     def test_active_setter_wraps_resource_error(self):
         mock_org, mock_conn = _make_org()
         mock_conn.post_json.side_effect = errors.ResourceError(
-            "POST 500", status_code=500
+            "POST 500",
+            status_code=500,
         )
         u = _make_user(org=mock_org, active=False)
         with self.assertRaises(errors.UserOrGroupError):
@@ -195,9 +206,9 @@ class TestUserActiveSetter(unittest.TestCase):
 
 class TestUserGroups(unittest.TestCase):
     def test_user_groups_returns_generator(self):
-        mock_org, mock_conn = _make_org(get_json_return={
-            "Item": [{"Name": "Admins", "Id": "g1", "Links": []}]
-        })
+        mock_org, mock_conn = _make_org(
+            get_json_return={"Item": [{"Name": "Admins", "Id": "g1", "Links": []}]},
+        )
         u = _make_user(org=mock_org)
         grps = list(u.groups)
         self.assertEqual(len(grps), 1)
@@ -229,32 +240,45 @@ class TestUserGroupMembership(unittest.TestCase):
 
 class TestUsers(unittest.TestCase):
     def test_users_iter_yields_users(self):
-        mock_org, mock_conn = _make_org(get_json_return={
-            "User": [
-                {"Id": "1", "Name": "Alice", "Links": []},
-                {"Id": "2", "Name": "Bob",   "Links": []},
-            ]
-        })
+        mock_org, mock_conn = _make_org(
+            get_json_return={
+                "User": [
+                    {"Id": "1", "Name": "Alice", "Links": []},
+                    {"Id": "2", "Name": "Bob", "Links": []},
+                ],
+            },
+        )
         user_list = users.Users(mock_org)
         result = list(user_list)
         self.assertEqual(len(result), 2)
         self.assertEqual(result[0].id, "1")
 
     def test_users_getitem_by_name(self):
-        mock_org, mock_conn = _make_org(get_json_return={
-            "User": [{"Id": "1", "Name": "Alice", "Links": []}]
-        })
+        mock_org, mock_conn = _make_org(
+            get_json_return={"User": [{"Id": "1", "Name": "Alice", "Links": []}]},
+        )
         user_list = users.Users(mock_org)
         u = user_list["Alice"]
         self.assertEqual(u.name, "Alice")
 
     def test_users_add_creates_user(self):
         new_user = users.User(first_name="New", last_name="User", email="new@example.com")
-        mock_org, mock_conn = _make_org(get_json_side_effect=[
-            # post_json response (irrelevant, Users.add uses post_json on conn)
-            # then iter for finding the new user
-            {"User": [{"Id": "99", "Name": "New User", "DBName": "USERNEW", "Links": []}]},
-        ])
+        mock_org, mock_conn = _make_org(
+            get_json_side_effect=[
+                # post_json response (irrelevant, Users.add uses post_json on conn)
+                # then iter for finding the new user
+                {
+                    "User": [
+                        {
+                            "Id": "99",
+                            "Name": "New User",
+                            "DBName": "USERNEW",
+                            "Links": [],
+                        },
+                    ],
+                },
+            ],
+        )
         mock_conn.post_json.return_value = {}
         user_list = users.Users(mock_org)
         # Result may be None if DBName doesn't match (acceptable);
@@ -266,7 +290,8 @@ class TestUsers(unittest.TestCase):
         new_user = users.User(first_name="New", last_name="User")
         mock_org, mock_conn = _make_org()
         mock_conn.post_json.side_effect = errors.ResourceError(
-            "POST 409", status_code=409
+            "POST 409",
+            status_code=409,
         )
         user_list = users.Users(mock_org)
         with self.assertRaises(errors.UserOrGroupError):
@@ -276,23 +301,30 @@ class TestUsers(unittest.TestCase):
 class TestGroup(unittest.TestCase):
     def test_group_from_response(self):
         mock_org = MagicMock(spec=OrganizationP)
-        g = users.Group.from_response({
-            "Id": "g1",
-            "Name": "Admins",
-            "Links": [{"rel": "users", "href": "/groups/g1/users"}],
-        }, mock_org)
+        g = users.Group.from_response(
+            {
+                "Id": "g1",
+                "Name": "Admins",
+                "Links": [{"rel": "users", "href": "/groups/g1/users"}],
+            },
+            mock_org,
+        )
         self.assertEqual(g.id, "g1")
         self.assertEqual(g.name, "Admins")
         self.assertIs(g.organization, mock_org)
 
     def test_group_users_returns_generator(self):
-        mock_org, mock_conn = _make_org(get_json_return={
-            "User": [{"Id": "1", "Name": "Alice", "Links": []}]
-        })
-        g = users.Group.from_response({
-            "Id": "g1", "Name": "Admins",
-            "Links": [{"rel": "users", "href": "/groups/g1/users"}],
-        }, mock_org)
+        mock_org, mock_conn = _make_org(
+            get_json_return={"User": [{"Id": "1", "Name": "Alice", "Links": []}]},
+        )
+        g = users.Group.from_response(
+            {
+                "Id": "g1",
+                "Name": "Admins",
+                "Links": [{"rel": "users", "href": "/groups/g1/users"}],
+            },
+            mock_org,
+        )
         result = list(g.users)
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0].id, "1")
@@ -320,9 +352,7 @@ class TestGroup(unittest.TestCase):
 
     def test_set_user_membership_raises_without_user_id(self):
         mock_org = MagicMock(spec=OrganizationP)
-        g = users.Group.from_response(
-            {"Id": "g1", "Name": "G", "Links": []}, mock_org
-        )
+        g = users.Group.from_response({"Id": "g1", "Name": "G", "Links": []}, mock_org)
         mock_user = MagicMock()
         mock_user.id = ""
         with self.assertRaises(errors.UserOrGroupError):
@@ -331,9 +361,7 @@ class TestGroup(unittest.TestCase):
     def test_add_user_returns_false_on_resource_error(self):
         mock_org, mock_conn = _make_org()
         mock_conn.put.side_effect = errors.ResourceError("PUT 500", status_code=500)
-        g = users.Group.from_response(
-            {"Id": "g1", "Name": "G", "Links": []}, mock_org
-        )
+        g = users.Group.from_response({"Id": "g1", "Name": "G", "Links": []}, mock_org)
         mock_user = MagicMock()
         mock_user.id = "42"
         self.assertFalse(g.add_user(mock_user))
@@ -341,9 +369,7 @@ class TestGroup(unittest.TestCase):
     def test_add_user_returns_true_on_success(self):
         mock_org, mock_conn = _make_org()
         mock_conn.put.return_value = MagicMock(status_code=200)
-        g = users.Group.from_response(
-            {"Id": "g1", "Name": "G", "Links": []}, mock_org
-        )
+        g = users.Group.from_response({"Id": "g1", "Name": "G", "Links": []}, mock_org)
         mock_user = MagicMock()
         mock_user.id = "42"
         self.assertTrue(g.add_user(mock_user))
@@ -351,9 +377,7 @@ class TestGroup(unittest.TestCase):
     def test_remove_user_returns_true_on_success(self):
         mock_org, mock_conn = _make_org()
         mock_conn.put.return_value = MagicMock(status_code=200)
-        g = users.Group.from_response(
-            {"Id": "g1", "Name": "G", "Links": []}, mock_org
-        )
+        g = users.Group.from_response({"Id": "g1", "Name": "G", "Links": []}, mock_org)
         mock_user = MagicMock()
         mock_user.id = "42"
         self.assertTrue(g.remove_user(mock_user))
@@ -361,21 +385,23 @@ class TestGroup(unittest.TestCase):
 
 class TestGroups(unittest.TestCase):
     def test_groups_iter_yields_groups(self):
-        mock_org, mock_conn = _make_org(get_json_return={
-            "Item": [
-                {"Id": "g1", "Name": "Admins", "Links": []},
-                {"Id": "g2", "Name": "Users",  "Links": []},
-            ]
-        })
+        mock_org, mock_conn = _make_org(
+            get_json_return={
+                "Item": [
+                    {"Id": "g1", "Name": "Admins", "Links": []},
+                    {"Id": "g2", "Name": "Users", "Links": []},
+                ],
+            },
+        )
         group_list = users.Groups(mock_org)
         result = list(group_list)
         self.assertEqual(len(result), 2)
         self.assertEqual(result[0].id, "g1")
 
     def test_groups_get_by_name(self):
-        mock_org, mock_conn = _make_org(get_json_return={
-            "Item": [{"Id": "g1", "Name": "Admins", "Links": []}]
-        })
+        mock_org, mock_conn = _make_org(
+            get_json_return={"Item": [{"Id": "g1", "Name": "Admins", "Links": []}]},
+        )
         group_list = users.Groups(mock_org)
         g = group_list.get("Admins")
         assert g is not None

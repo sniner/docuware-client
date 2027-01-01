@@ -19,7 +19,10 @@ def main():
     # 2. Environment variables (DW_URL, DW_USERNAME, DW_PASSWORD, DW_ORG)
     # 3. .credentials file ($XDG_CONFIG_HOME/docuware-client/.credentials or $HOME/.docuware-client.cred)
     try:
-        client = connect(verify_certificate=False, credential_store=JsonFileCredentialStore())
+        client = connect(
+            verify_certificate=False,
+            credential_store=JsonFileCredentialStore(),
+        )
     except docuware.DocuwareClientException as e:
         print(f"Connection failed: {e}")
         sys.exit(1)
@@ -85,7 +88,9 @@ def main():
                 break
 
             # 'item' is a SearchResultItem
-            print(f"\nDocument [{i + 1}]: {item.title or 'No Title'} (ID: {item.document.id})")
+            print(
+                f"\nDocument [{i + 1}]: {item.title or 'No Title'} (ID: {item.document.id})",
+            )
             print(f"  Content Type: {item.content_type}")
 
             # Access fields

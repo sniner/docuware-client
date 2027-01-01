@@ -278,7 +278,10 @@ class OrganizationP(IdNameP, Protocol):
 
     @overload
     def file_cabinet(
-        self, key: str, *, required: Literal[False] = False
+        self,
+        key: str,
+        *,
+        required: Literal[False] = False,
     ) -> Optional[FileCabinetP]: ...
 
     def file_cabinet(
@@ -296,7 +299,10 @@ class OrganizationP(IdNameP, Protocol):
 
     @overload
     def basket(
-        self, key: str, *, required: Literal[False] = False
+        self,
+        key: str,
+        *,
+        required: Literal[False] = False,
     ) -> Optional[FileCabinetP]: ...
 
     def basket(
@@ -333,22 +339,36 @@ class FileCabinetP(IdNameP, Protocol):
     def dialog(self, key: str, *, required: Literal[True]) -> DialogP: ...
 
     @overload
-    def dialog(self, key: str, *, required: Literal[False] = False) -> Optional[DialogP]: ...
+    def dialog(
+        self,
+        key: str,
+        *,
+        required: Literal[False] = False,
+    ) -> Optional[DialogP]: ...
 
     def dialog(self, key: str, *, required: bool = False) -> Optional[DialogP]: ...
 
     @overload
     def search_dialog(
-        self, key: Optional[str] = None, *, required: Literal[True]
+        self,
+        key: Optional[str] = None,
+        *,
+        required: Literal[True],
     ) -> SearchDialogP: ...
 
     @overload
     def search_dialog(
-        self, key: Optional[str] = None, *, required: Literal[False] = False
+        self,
+        key: Optional[str] = None,
+        *,
+        required: Literal[False] = False,
     ) -> Optional[SearchDialogP]: ...
 
     def search_dialog(
-        self, key: Optional[str] = None, *, required: bool = False
+        self,
+        key: Optional[str] = None,
+        *,
+        required: bool = False,
     ) -> Optional[SearchDialogP]: ...
 
     def create_document(
@@ -379,7 +399,12 @@ class DialogP(IdNameP, Protocol):
     def fields(self) -> Dict[str, SearchFieldP]: ...
 
 
-SearchConditionsT = Union[str, List[str], Tuple[str], Dict[str, Union[str, List[Optional[str]]]]]
+SearchConditionsT = Union[
+    str,
+    List[str],
+    Tuple[str],
+    Dict[str, Union[str, List[Optional[str]]]],
+]
 
 # (field_name_or_id, direction) — direction is "asc" | "desc" | "default" (case-insensitive)
 OrderByT = Sequence[Tuple[str, str]]

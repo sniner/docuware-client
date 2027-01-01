@@ -1,4 +1,5 @@
 """Errors below HTTP are library exceptions and still httpx exceptions."""
+
 from __future__ import annotations
 
 import sys
@@ -63,7 +64,13 @@ def _refresh() -> None:
 
 
 def _exchange() -> None:
-    oauth.exchange_pkce_code("code", "verifier", "http://localhost", f"{BASE}/token", "cid")
+    oauth.exchange_pkce_code(
+        "code",
+        "verifier",
+        "http://localhost",
+        f"{BASE}/token",
+        "cid",
+    )
 
 
 @pytest.mark.parametrize("call", [_refresh, _exchange])
@@ -96,7 +103,9 @@ def test_cli_reports_unreachable_server(monkeypatch, tmp_path, capsys):
 
     monkeypatch.setattr("docuware.connect", refuse)
     monkeypatch.setattr(
-        sys, "argv", ["dw-client", "--credentials-file", str(tmp_path / "c"), "login"]
+        sys,
+        "argv",
+        ["dw-client", "--credentials-file", str(tmp_path / "c"), "login"],
     )
     with pytest.raises(SystemExit) as exc:
         cli.main()

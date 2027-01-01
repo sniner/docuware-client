@@ -25,10 +25,14 @@ def _auth_handler(token_status=200, token_body=None):
     def handler(req):
         path = req.url.path
         if "/IdentityServiceInfo" in path:
-            return httpx.Response(200, json={"IdentityServiceUrl": f"{BASE}/DocuWare/Identity"})
+            return httpx.Response(
+                200,
+                json={"IdentityServiceUrl": f"{BASE}/DocuWare/Identity"},
+            )
         if "openid-configuration" in path:
             return httpx.Response(
-                200, json={"token_endpoint": "/DocuWare/Identity/connect/token"}
+                200,
+                json={"token_endpoint": "/DocuWare/Identity/connect/token"},
             )
         if "/connect/token" in path:
             body = token_body if token_body is not None else {"access_token": "tok"}
@@ -173,10 +177,14 @@ def test_request_retries_on_401():
     def handler(req):
         path = req.url.path
         if "/IdentityServiceInfo" in path:
-            return httpx.Response(200, json={"IdentityServiceUrl": f"{BASE}/DocuWare/Identity"})
+            return httpx.Response(
+                200,
+                json={"IdentityServiceUrl": f"{BASE}/DocuWare/Identity"},
+            )
         if "openid-configuration" in path:
             return httpx.Response(
-                200, json={"token_endpoint": "/DocuWare/Identity/connect/token"}
+                200,
+                json={"token_endpoint": "/DocuWare/Identity/connect/token"},
             )
         if "/connect/token" in path:
             return httpx.Response(200, json={"access_token": "new_tok"})
@@ -200,10 +208,14 @@ def _upload_retry_handler(uploads):
     def handler(req):
         path = req.url.path
         if "/IdentityServiceInfo" in path:
-            return httpx.Response(200, json={"IdentityServiceUrl": f"{BASE}/DocuWare/Identity"})
+            return httpx.Response(
+                200,
+                json={"IdentityServiceUrl": f"{BASE}/DocuWare/Identity"},
+            )
         if "openid-configuration" in path:
             return httpx.Response(
-                200, json={"token_endpoint": "/DocuWare/Identity/connect/token"}
+                200,
+                json={"token_endpoint": "/DocuWare/Identity/connect/token"},
             )
         if "/connect/token" in path:
             return httpx.Response(200, json={"access_token": "new_tok"})
@@ -225,7 +237,10 @@ def test_request_rewinds_file_stream_before_retry():
     conn.authenticator = PasswordGrantAuthenticator("user", "pass")
     payload = b"file content"
     stream = io.BytesIO(payload)
-    resp = conn.post("/DocuWare/Platform/upload", files={"file": ("a.txt", stream, "text/plain")})
+    resp = conn.post(
+        "/DocuWare/Platform/upload",
+        files={"file": ("a.txt", stream, "text/plain")},
+    )
     assert resp.status_code == 200
     assert len(uploads) == 2
     # The retried request must contain the full file content again
@@ -249,7 +264,10 @@ def test_request_does_not_retry_with_unrewindable_stream():
     conn.authenticator = PasswordGrantAuthenticator("user", "pass")
     stream = NoSeekStream(b"file content")
     with pytest.raises(errors.ResourceError) as excinfo:
-        conn.post("/DocuWare/Platform/upload", files={"file": ("a.txt", stream, "text/plain")})
+        conn.post(
+            "/DocuWare/Platform/upload",
+            files={"file": ("a.txt", stream, "text/plain")},
+        )
     assert excinfo.value.status_code == 401
     # No second upload attempt with a consumed stream
     assert len(uploads) == 1
@@ -358,7 +376,9 @@ def test_get_bytes_success():
 def test_get_bytes_uses_unknown_bin_when_no_filename():
     def handler(req):
         return httpx.Response(
-            200, content=b"data", headers={"Content-Type": "application/octet-stream"}
+            200,
+            content=b"data",
+            headers={"Content-Type": "application/octet-stream"},
         )
 
     _, _, filename = _conn(handler).get_bytes("/file")
@@ -383,12 +403,17 @@ def test_get_bytes_sanitizes_server_supplied_filename():
 
 
 @pytest.mark.parametrize(
-    "encoded, expected", [("Gr%C3%B6%C3%9Fe.pdf", "Größe.pdf"), ("..%2F..%2Fevil.sh", "evil.sh")]
+    "encoded, expected",
+    [("Gr%C3%B6%C3%9Fe.pdf", "Größe.pdf"), ("..%2F..%2Fevil.sh", "evil.sh")],
 )
 def test_get_bytes_returns_encoded_filename(encoded, expected):
     def handler(req):
         disposition = f"attachment; filename=Gr__e.pdf; filename*=UTF-8''{encoded}"
-        return httpx.Response(200, content=b"x", headers={"Content-Disposition": disposition})
+        return httpx.Response(
+            200,
+            content=b"x",
+            headers={"Content-Disposition": disposition},
+        )
 
     assert _conn(handler).get_bytes("/file")[2] == expected
 
@@ -506,7 +531,7 @@ def test_token_auth_authenticate_refreshes_token(mock_post):
                 "access_token": "at_refreshed",
                 "refresh_token": "rt_refreshed",
                 "expires_in": 3600,
-            }
+            },
         ),
     )
     mock_post.return_value.raise_for_status = MagicMock()
@@ -537,7 +562,7 @@ def test_token_auth_authenticate_keeps_old_refresh_if_not_rotated(mock_post):
             return_value={
                 "access_token": "at_refreshed",
                 "expires_in": 3600,
-            }
+            },
         ),
     )
     mock_post.return_value.raise_for_status = MagicMock()
@@ -557,7 +582,7 @@ def test_token_auth_authenticate_calls_on_token_refresh_callback(mock_post):
                 "access_token": "at_new",
                 "refresh_token": "rt_new",
                 "expires_in": 3600,
-            }
+            },
         ),
     )
     mock_post.return_value.raise_for_status = MagicMock()
@@ -586,7 +611,9 @@ def test_token_auth_authenticate_calls_on_token_refresh_callback(mock_post):
 def test_token_auth_authenticate_400_raises_account_error(mock_post):
     mock_resp = MagicMock(status_code=400)
     mock_resp.raise_for_status.side_effect = httpx.HTTPStatusError(
-        "bad request", request=MagicMock(), response=mock_resp
+        "bad request",
+        request=MagicMock(),
+        response=mock_resp,
     )
     mock_resp.response = mock_resp
     mock_post.return_value = mock_resp
@@ -600,7 +627,9 @@ def test_token_auth_authenticate_400_raises_account_error(mock_post):
 def test_token_auth_authenticate_500_raises_http_error(mock_post):
     mock_resp = MagicMock(status_code=500)
     mock_resp.raise_for_status.side_effect = httpx.HTTPStatusError(
-        "server error", request=MagicMock(), response=mock_resp
+        "server error",
+        request=MagicMock(),
+        response=mock_resp,
     )
     mock_resp.response = mock_resp
     mock_post.return_value = mock_resp
@@ -618,7 +647,7 @@ def test_token_auth_authenticate_sends_client_secret(mock_post):
             return_value={
                 "access_token": "at_new",
                 "expires_in": 3600,
-            }
+            },
         ),
     )
     mock_post.return_value.raise_for_status = MagicMock()
@@ -665,7 +694,9 @@ def test_token_auth_authenticate_omits_client_secret_when_empty(mock_post):
     )
     auth.login(c)
     auth.authenticate(c)
-    called_data = mock_post.call_args.kwargs.get("data") or mock_post.call_args[1].get("data")
+    called_data = mock_post.call_args.kwargs.get("data") or mock_post.call_args[1].get(
+        "data",
+    )
     assert "client_secret" not in called_data
 
 

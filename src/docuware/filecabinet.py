@@ -35,7 +35,10 @@ class FileCabinet:
 
     @overload
     def dialog(
-        self, key: str, *, required: Literal[False] = False
+        self,
+        key: str,
+        *,
+        required: Literal[False] = False,
     ) -> Optional[types.DialogP]: ...
 
     def dialog(self, key: str, *, required: bool = False) -> Optional[types.DialogP]:
@@ -43,18 +46,29 @@ class FileCabinet:
 
     @overload
     def search_dialog(
-        self, key: Optional[str] = None, *, required: Literal[True]
+        self,
+        key: Optional[str] = None,
+        *,
+        required: Literal[True],
     ) -> types.SearchDialogP: ...
 
     @overload
     def search_dialog(
-        self, key: Optional[str] = None, *, required: Literal[False] = False
+        self,
+        key: Optional[str] = None,
+        *,
+        required: Literal[False] = False,
     ) -> Optional[types.SearchDialogP]: ...
 
     def search_dialog(
-        self, key: Optional[str] = None, *, required: bool = False
+        self,
+        key: Optional[str] = None,
+        *,
+        required: bool = False,
     ) -> Optional[types.SearchDialogP]:
-        search_dlgs = [dlg for dlg in self.dialogs if isinstance(dlg, dialogs.SearchDialog)]
+        search_dlgs = [
+            dlg for dlg in self.dialogs if isinstance(dlg, dialogs.SearchDialog)
+        ]
         if key:
             return structs.first_item_by_id_or_name(search_dlgs, key, required=required)
         # Prefer the dialog marked IsDefault; fall back to the first available one
@@ -77,7 +91,7 @@ class FileCabinet:
             for key, value in fields.items():
                 type_name, value = structs.python_to_dw_field(value)
                 json_fields.append(
-                    {"FieldName": key, "Item": value, "ItemElementName": type_name}
+                    {"FieldName": key, "Item": value, "ItemElementName": type_name},
                 )
         data = {"Fields": json_fields}
 

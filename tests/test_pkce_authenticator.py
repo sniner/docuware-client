@@ -46,9 +46,11 @@ def test_login_without_tokens_runs_pkce_flow():
     auth = PkceAuthenticator(client_id="cid")
     conn = _conn()
     with patch.object(auth, "_run_pkce_flow") as flow:
+
         def _populate(c):
             auth.access_token = "fresh_at"
             auth.refresh_token = "fresh_rt"
+
         flow.side_effect = _populate
         auth.login(conn)
     flow.assert_called_once_with(conn)
@@ -249,11 +251,13 @@ def test_pkce_flow_end_to_end_with_fake_browser():
         token_endpoint="https://login.example/token",
         identity_service_url="https://login.example",
     )
-    with patch("docuware.oauth.discover_oauth_endpoints", return_value=fake_endpoints), \
-         patch(
-             "docuware.oauth.exchange_pkce_code",
-             return_value={"access_token": "AT123", "refresh_token": "RT456"},
-         ):
+    with (
+        patch("docuware.oauth.discover_oauth_endpoints", return_value=fake_endpoints),
+        patch(
+            "docuware.oauth.exchange_pkce_code",
+            return_value={"access_token": "AT123", "refresh_token": "RT456"},
+        ),
+    ):
         auth._run_pkce_flow(_conn())
 
     assert captured_url and captured_url[0].startswith("https://login.example/authorize?")
@@ -266,6 +270,7 @@ def test_pkce_flow_end_to_end_with_fake_browser():
 
 def test_pkce_flow_state_mismatch_raises():
     """An attacker-supplied callback with wrong state must be rejected."""
+
     def evil_browser(auth_url: str) -> None:
         qs = urllib.parse.parse_qs(urllib.parse.urlparse(auth_url).query)
         redirect_uri = qs["redirect_uri"][0]
@@ -286,7 +291,9 @@ def test_pkce_flow_state_mismatch_raises():
         on_browser_open=evil_browser,
     )
     fake_endpoints = oauth.OAuthEndpoints(
-        "https://login.example/authorize", "https://login.example/token", "https://login.example",
+        "https://login.example/authorize",
+        "https://login.example/token",
+        "https://login.example",
     )
     with patch("docuware.oauth.discover_oauth_endpoints", return_value=fake_endpoints):
         with pytest.raises(errors.AccountError, match="state mismatch"):
@@ -295,6 +302,7 @@ def test_pkce_flow_state_mismatch_raises():
 
 def test_pkce_flow_error_callback_raises():
     """If DocuWare redirects back with ?error=..., the authenticator must raise."""
+
     def err_browser(auth_url: str) -> None:
         qs = urllib.parse.parse_qs(urllib.parse.urlparse(auth_url).query)
         redirect_uri = qs["redirect_uri"][0]
@@ -315,7 +323,9 @@ def test_pkce_flow_error_callback_raises():
         on_browser_open=err_browser,
     )
     fake_endpoints = oauth.OAuthEndpoints(
-        "https://login.example/authorize", "https://login.example/token", "https://login.example",
+        "https://login.example/authorize",
+        "https://login.example/token",
+        "https://login.example",
     )
     with patch("docuware.oauth.discover_oauth_endpoints", return_value=fake_endpoints):
         with pytest.raises(errors.AccountError, match="PKCE login failed: access_denied"):
@@ -324,6 +334,7 @@ def test_pkce_flow_error_callback_raises():
 
 def test_pkce_flow_timeout_raises():
     """If the callback never fires, the flow raises after callback_timeout."""
+
     def silent_browser(auth_url: str) -> None:
         pass  # never trigger the callback
 
@@ -334,7 +345,9 @@ def test_pkce_flow_timeout_raises():
         on_browser_open=silent_browser,
     )
     fake_endpoints = oauth.OAuthEndpoints(
-        "https://login.example/authorize", "https://login.example/token", "https://login.example",
+        "https://login.example/authorize",
+        "https://login.example/token",
+        "https://login.example",
     )
     with patch("docuware.oauth.discover_oauth_endpoints", return_value=fake_endpoints):
         with pytest.raises(errors.AccountError, match="timed out"):
@@ -343,11 +356,15 @@ def test_pkce_flow_timeout_raises():
 
 def _run_flow(auth: PkceAuthenticator) -> None:
     fake_endpoints = oauth.OAuthEndpoints(
-        "https://login.example/authorize", "https://login.example/token", "https://login.example",
+        "https://login.example/authorize",
+        "https://login.example/token",
+        "https://login.example",
     )
     tokens = {"access_token": "AT", "refresh_token": "RT"}
-    with patch("docuware.oauth.discover_oauth_endpoints", return_value=fake_endpoints), \
-         patch("docuware.oauth.exchange_pkce_code", return_value=tokens):
+    with (
+        patch("docuware.oauth.discover_oauth_endpoints", return_value=fake_endpoints),
+        patch("docuware.oauth.exchange_pkce_code", return_value=tokens),
+    ):
         auth._run_pkce_flow(_conn())
 
 
@@ -366,12 +383,17 @@ def test_pkce_flow_idle_connection_blocks_neither_callback_nor_timeout():
             c.close()
 
     try:
-        auth = PkceAuthenticator("cid", on_browser_open=lambda u: browser(u, callback=True))
+        auth = PkceAuthenticator(
+            "cid",
+            on_browser_open=lambda u: browser(u, callback=True),
+        )
         _run_flow(auth)
         assert auth.access_token == "AT"
 
         auth = PkceAuthenticator(
-            "cid", callback_timeout=0.3, on_browser_open=lambda u: browser(u, callback=False)
+            "cid",
+            callback_timeout=0.3,
+            on_browser_open=lambda u: browser(u, callback=False),
         )
         started = time.monotonic()
         with pytest.raises(errors.AccountError, match="timed out"):

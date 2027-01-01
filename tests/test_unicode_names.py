@@ -1,4 +1,5 @@
 """Names with umlauts match in both Unicode forms, filenames become NFC."""
+
 from __future__ import annotations
 
 import argparse
@@ -17,7 +18,9 @@ from docuware.dialogs import ConditionParser
 NFC = unicodedata.normalize("NFC", "Verträge")
 NFD = unicodedata.normalize("NFD", "Verträge")
 FORMS = pytest.mark.parametrize(
-    "stored, key", [(NFC, NFD), (NFD, NFC), (NFC, NFD.upper())], ids=["nfd", "nfc", "upper"]
+    "stored, key",
+    [(NFC, NFD), (NFD, NFC), (NFC, NFD.upper())],
+    ids=["nfd", "nfc", "upper"],
 )
 
 
@@ -57,7 +60,9 @@ def test_cli_lists_file_cabinet(stored, key, monkeypatch, capsys):
         def __str__(self) -> str:
             return "found"
 
-    client: Any = SimpleNamespace(organizations=[SimpleNamespace(all_cabinets=[Cabinet()])])
+    client: Any = SimpleNamespace(
+        organizations=[SimpleNamespace(all_cabinets=[Cabinet()])],
+    )
     cli.list_cmd(client, args)
     assert "found" in capsys.readouterr().out
 

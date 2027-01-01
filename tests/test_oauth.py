@@ -112,13 +112,22 @@ class TestNormalizeDocuwareUrl:
     @pytest.mark.parametrize(
         "value, expected",
         [
-            ("https://dw.example.com/DocuWare", "https://dw.example.com/DocuWare/Platform"),
-            ("https://dw.example.com/DocuWare/", "https://dw.example.com/DocuWare/Platform"),
+            (
+                "https://dw.example.com/DocuWare",
+                "https://dw.example.com/DocuWare/Platform",
+            ),
+            (
+                "https://dw.example.com/DocuWare/",
+                "https://dw.example.com/DocuWare/Platform",
+            ),
             (
                 "https://dw.example.com/docuware/platform",
                 "https://dw.example.com/docuware/platform",
             ),
-            ("dw.example.com/DocuWare/Platform", "https://dw.example.com/DocuWare/Platform"),
+            (
+                "dw.example.com/DocuWare/Platform",
+                "https://dw.example.com/DocuWare/Platform",
+            ),
             ("localhost", "https://localhost/DocuWare/Platform"),
             ("localhost:8080", "https://localhost:8080/DocuWare/Platform"),
             ("dwserver:8443", "https://dwserver:8443/DocuWare/Platform"),
@@ -171,7 +180,13 @@ class TestGeneratePkce:
 
 class TestBuildAuthorizationUrl:
     def test_returns_url_with_params(self):
-        url = build_authorization_url(AUTH_EP, "my-client", "http://localhost/cb", "ch", "st")
+        url = build_authorization_url(
+            AUTH_EP,
+            "my-client",
+            "http://localhost/cb",
+            "ch",
+            "st",
+        )
         assert url.startswith(AUTH_EP + "?")
         params = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(url).query))
         assert params["response_type"] == "code"
@@ -184,7 +199,12 @@ class TestBuildAuthorizationUrl:
 
     def test_custom_scope(self):
         url = build_authorization_url(
-            AUTH_EP, "c", "http://localhost/cb", "ch", "st", scope="openid",
+            AUTH_EP,
+            "c",
+            "http://localhost/cb",
+            "ch",
+            "st",
+            scope="openid",
         )
         params = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(url).query))
         assert params["scope"] == "openid"
@@ -203,7 +223,10 @@ class TestDiscoverOAuthEndpoints:
         info_resp = _make_info_resp()
         oidc_resp = _make_oidc_resp()
 
-        with patch("docuware.oauth.httpx.get", side_effect=_mock_get([info_resp, oidc_resp])):
+        with patch(
+            "docuware.oauth.httpx.get",
+            side_effect=_mock_get([info_resp, oidc_resp]),
+        ):
             result = discover_oauth_endpoints(DW_URL)
 
         assert isinstance(result, OAuthEndpoints)
@@ -216,7 +239,10 @@ class TestDiscoverOAuthEndpoints:
         info_resp = _make_info_resp()
         oidc_resp = _make_oidc_resp()
 
-        with patch("docuware.oauth.httpx.get", side_effect=_mock_get([info_resp, oidc_resp])):
+        with patch(
+            "docuware.oauth.httpx.get",
+            side_effect=_mock_get([info_resp, oidc_resp]),
+        ):
             auth_ep, token_ep, identity_url = discover_oauth_endpoints(DW_URL)
 
         assert auth_ep == AUTH_EP
@@ -270,7 +296,10 @@ class TestDiscoverOAuthEndpoints:
             token_ep=f"{cloud_identity}/connect/token",
         )
 
-        with patch("docuware.oauth.httpx.get", side_effect=_mock_get([info_resp, oidc_resp])):
+        with patch(
+            "docuware.oauth.httpx.get",
+            side_effect=_mock_get([info_resp, oidc_resp]),
+        ):
             result = discover_oauth_endpoints(DW_URL)
 
         assert result.identity_service_url == cloud_identity
@@ -286,7 +315,10 @@ class TestDiscoverOAuthEndpoints:
             token_ep=f"{self_hosted_identity}/connect/token",
         )
 
-        with patch("docuware.oauth.httpx.get", side_effect=_mock_get([info_resp, oidc_resp])):
+        with patch(
+            "docuware.oauth.httpx.get",
+            side_effect=_mock_get([info_resp, oidc_resp]),
+        ):
             result = discover_oauth_endpoints("https://dw.example.com/DocuWare/Platform")
 
         assert result.identity_service_url == self_hosted_identity
@@ -360,7 +392,10 @@ class TestDiscoverOAuthEndpoints:
         oidc_resp.json.return_value = {}  # no endpoints
         oidc_resp.raise_for_status = MagicMock()
 
-        with patch("docuware.oauth.httpx.get", side_effect=_mock_get([info_resp, oidc_resp])):
+        with patch(
+            "docuware.oauth.httpx.get",
+            side_effect=_mock_get([info_resp, oidc_resp]),
+        ):
             with pytest.raises(RuntimeError, match="Endpoints missing"):
                 discover_oauth_endpoints(DW_URL)
 
@@ -469,7 +504,9 @@ class TestExchangePkceCode:
         mock_resp = MagicMock(spec=httpx.Response)
         mock_resp.status_code = 400
         mock_resp.raise_for_status.side_effect = httpx.HTTPStatusError(
-            "bad request", request=MagicMock(), response=mock_resp
+            "bad request",
+            request=MagicMock(),
+            response=mock_resp,
         )
 
         with patch("docuware.oauth.httpx.post", return_value=mock_resp):
@@ -486,7 +523,9 @@ class TestExchangePkceCode:
         mock_resp = MagicMock(spec=httpx.Response)
         mock_resp.status_code = 500
         mock_resp.raise_for_status.side_effect = httpx.HTTPStatusError(
-            "server error", request=MagicMock(), response=mock_resp
+            "server error",
+            request=MagicMock(),
+            response=mock_resp,
         )
 
         with patch("docuware.oauth.httpx.post", return_value=mock_resp):

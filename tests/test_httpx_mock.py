@@ -10,9 +10,17 @@ class TestHttpxMigration(unittest.TestCase):
         # Define the mock responses
         def handler(request: httpx.Request):
             if request.url.path == "/DocuWare/Platform/Home/IdentityServiceInfo":
-                return httpx.Response(200, json={"IdentityServiceUrl": "https://example.com/DocuWare/Identity"})
-            elif request.url.path == "/DocuWare/Identity/.well-known/openid-configuration":
-                return httpx.Response(200, json={"token_endpoint": "/DocuWare/Identity/connect/token"})
+                return httpx.Response(
+                    200,
+                    json={"IdentityServiceUrl": "https://example.com/DocuWare/Identity"},
+                )
+            elif (
+                request.url.path == "/DocuWare/Identity/.well-known/openid-configuration"
+            ):
+                return httpx.Response(
+                    200,
+                    json={"token_endpoint": "/DocuWare/Identity/connect/token"},
+                )
             elif request.url.path == "/DocuWare/Identity/connect/token":
                 return httpx.Response(200, json={"access_token": "mock_token"})
             elif request.url.path == "/DocuWare/Platform":
@@ -20,7 +28,10 @@ class TestHttpxMigration(unittest.TestCase):
                     200,
                     json={
                         "Links": [
-                            {"rel": "organizations", "href": "/DocuWare/Platform/Organizations"}
+                            {
+                                "rel": "organizations",
+                                "href": "/DocuWare/Platform/Organizations",
+                            },
                         ],
                         "Resources": [],
                         "Version": "7.10",
@@ -28,7 +39,8 @@ class TestHttpxMigration(unittest.TestCase):
                 )
             elif request.url.path == "/DocuWare/Platform/Organizations":
                 return httpx.Response(
-                    200, json={"Organization": [{"Name": "Test Org", "Id": "1", "Links": []}]}
+                    200,
+                    json={"Organization": [{"Name": "Test Org", "Id": "1", "Links": []}]},
                 )
             return httpx.Response(404)
 

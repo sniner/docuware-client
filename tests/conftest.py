@@ -1,4 +1,5 @@
 """Shared test helpers for docuware-client tests."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -12,10 +13,10 @@ BASE_URL = "https://example.com"
 
 _AUTH_ROUTES: dict = {
     "/DocuWare/Platform/Home/IdentityServiceInfo": {
-        "IdentityServiceUrl": f"{BASE_URL}/DocuWare/Identity"
+        "IdentityServiceUrl": f"{BASE_URL}/DocuWare/Identity",
     },
     "/DocuWare/Identity/.well-known/openid-configuration": {
-        "token_endpoint": "/DocuWare/Identity/connect/token"
+        "token_endpoint": "/DocuWare/Identity/connect/token",
     },
     "/DocuWare/Identity/connect/token": {"access_token": "test_token"},
     "/DocuWare/Platform": {"Version": "7.10", "Links": [], "Resources": []},
@@ -28,6 +29,7 @@ def make_handler(*extras: Any):
     extras: dicts mapping path -> json_response (or httpx.Response),
             or callables(request) -> Response | None.
     """
+
     def handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path
         if path in _AUTH_ROUTES:
@@ -43,13 +45,16 @@ def make_handler(*extras: Any):
                     return data
                 return httpx.Response(200, json=data)
         return httpx.Response(404)
+
     return handler
 
 
 def make_client(*extras):
     """Create a logged-in DocuwareClient backed by a mock transport."""
     client = DocuwareClient(BASE_URL)
-    client.conn.session = httpx.Client(transport=httpx.MockTransport(make_handler(*extras)))
+    client.conn.session = httpx.Client(
+        transport=httpx.MockTransport(make_handler(*extras)),
+    )
     client.login("user", "pass")
     return client
 

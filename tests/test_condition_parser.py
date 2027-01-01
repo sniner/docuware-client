@@ -60,44 +60,48 @@ def test_condition_parser_dict_str(condition_parser):
 def test_condition_parser_dict_quotes_parens(condition_parser):
     # Default (PARTIAL): parentheses are auto-escaped
     assert condition_parser.parse({"FIELD1": "Gutschrift (eingehend)"}) == [
-        ("FIELD1", ["Gutschrift \\(eingehend\\)"])
+        ("FIELD1", ["Gutschrift \\(eingehend\\)"]),
     ]
 
 
 def test_condition_parser_dict_idempotent(condition_parser):
     # Already-escaped value must not be double-escaped
     assert condition_parser.parse({"FIELD1": "Gutschrift \\(eingehend\\)"}) == [
-        ("FIELD1", ["Gutschrift \\(eingehend\\)"])
+        ("FIELD1", ["Gutschrift \\(eingehend\\)"]),
     ]
 
 
 def test_condition_parser_dict_wildcard_preserved(condition_parser):
     # PARTIAL mode: * and ? are NOT escaped
     assert condition_parser.parse({"FIELD1": "Müller*"}) == [("FIELD1", ["Müller*"])]
-    assert condition_parser.parse({"FIELD1": "Clever?123"}) == [("FIELD1", ["Clever?123"])]
+    assert condition_parser.parse({"FIELD1": "Clever?123"}) == [
+        ("FIELD1", ["Clever?123"]),
+    ]
 
 
 def test_condition_parser_dict_quote_mode_all(condition_parser):
     # ALL mode: * and ? are also escaped
     assert condition_parser.parse({"FIELD1": "Müller*"}, quote=dialogs.QuoteMode.ALL) == [
-        ("FIELD1", ["Müller\\*"])
+        ("FIELD1", ["Müller\\*"]),
     ]
-    assert condition_parser.parse({"FIELD1": "Clever?123"}, quote=dialogs.QuoteMode.ALL) == [
-        ("FIELD1", ["Clever\\?123"])
-    ]
+    assert condition_parser.parse(
+        {"FIELD1": "Clever?123"},
+        quote=dialogs.QuoteMode.ALL,
+    ) == [("FIELD1", ["Clever\\?123"])]
 
 
 def test_condition_parser_dict_quote_mode_none(condition_parser):
     # NONE mode: nothing is escaped
     assert condition_parser.parse(
-        {"FIELD1": "Gutschrift (eingehend)"}, quote=dialogs.QuoteMode.NONE
+        {"FIELD1": "Gutschrift (eingehend)"},
+        quote=dialogs.QuoteMode.NONE,
     ) == [("FIELD1", ["Gutschrift (eingehend)"])]
 
 
 def test_condition_parser_str_not_auto_escaped(condition_parser):
     # String form is never auto-escaped — the raw string goes through as-is
     assert condition_parser.parse("FIELD1=Gutschrift (eingehend)") == [
-        ("FIELD1", ["Gutschrift (eingehend)"])
+        ("FIELD1", ["Gutschrift (eingehend)"]),
     ]
 
 
@@ -109,7 +113,7 @@ def test_condition_parser_dict_none_single(condition_parser):
 def test_condition_parser_dict_none_in_list(condition_parser):
     # None in a list → EMPTY() and must NOT be escaped even in ALL mode
     assert condition_parser.parse({"FIELD1": [None]}, quote=dialogs.QuoteMode.ALL) == [
-        ("FIELD1", ["EMPTY()"])
+        ("FIELD1", ["EMPTY()"]),
     ]
 
 
@@ -175,10 +179,12 @@ def test_condition_parser_dict_datetime_in_list(condition_parser):
 @pytest.mark.parametrize(
     "mode, expected",
     [
-        (dialogs.QuoteMode.PARTIAL, r'say \"x\"*'),
-        (dialogs.QuoteMode.ALL, r'say \"x\"\*'),
+        (dialogs.QuoteMode.PARTIAL, r"say \"x\"*"),
+        (dialogs.QuoteMode.ALL, r"say \"x\"\*"),
         (dialogs.QuoteMode.NONE, 'say "x"*'),
     ],
 )
 def test_dict_form_escapes_quotes(condition_parser, mode, expected):
-    assert condition_parser.parse({"FIELD1": 'say "x"*'}, quote=mode) == [("FIELD1", [expected])]
+    assert condition_parser.parse({"FIELD1": 'say "x"*'}, quote=mode) == [
+        ("FIELD1", [expected]),
+    ]

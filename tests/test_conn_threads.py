@@ -1,4 +1,5 @@
 """Several threads share a client whose access token expires."""
+
 from __future__ import annotations
 
 import threading
@@ -58,7 +59,11 @@ def server(monkeypatch):
     srv = Server()
 
     def refresh(url: str, *, data: Dict[str, str], **_: Any) -> httpx.Response:
-        return httpx.Response(200, json=srv.issue(data), request=httpx.Request("POST", url))
+        return httpx.Response(
+            200,
+            json=srv.issue(data),
+            request=httpx.Request("POST", url),
+        )
 
     monkeypatch.setattr("docuware.auth.httpx.post", refresh)
     return srv

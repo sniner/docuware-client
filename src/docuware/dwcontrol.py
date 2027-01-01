@@ -108,7 +108,7 @@ class ControlFile:
                 kind=field_type,
                 value=field_value,
                 attrs=field_attrs,
-            )
+            ),
         )
         return self
 

@@ -37,7 +37,8 @@ class BearerAuth(httpx.Auth):
         self.token = token
 
     def auth_flow(
-        self, request: httpx.Request
+        self,
+        request: httpx.Request,
     ) -> Generator[httpx.Request, httpx.Response, None]:
         request.headers["Authorization"] = f"Bearer {self.token}"
         yield request
@@ -134,7 +135,7 @@ class Authenticator(ABC, types.AuthenticatorP):
         that support persistence override.
         """
         raise NotImplementedError(
-            f"{cls.__name__} does not support reconstruction from a credential bundle"
+            f"{cls.__name__} does not support reconstruction from a credential bundle",
         )
 
     # auth=None in _get() and _post(): a login request carries no token, and
@@ -199,12 +200,13 @@ class Authenticator(ABC, types.AuthenticatorP):
 
         log.debug("Requesting access token (%s grant)", data.get("grant_type"))
         _, oidc = oauth._discover_oidc(
-            conn.base_url, fetch_json=lambda url: self._get(conn, url)
+            conn.base_url,
+            fetch_json=lambda url: self._get(conn, url),
         )
         path = oidc.get("token_endpoint")
         if not path:
             raise errors.OAuthDiscoveryError(
-                "token_endpoint missing in OpenID Connect discovery response."
+                "token_endpoint missing in OpenID Connect discovery response.",
             )
         try:
             result = self._post(conn, path, data=data)
@@ -386,7 +388,8 @@ class ClientCredentialsAuthenticator(Authenticator):
 
 
 def _verify_tls(
-    auth: Union[PkceAuthenticator, TokenAuthenticator], conn: types.ConnectionP
+    auth: Union[PkceAuthenticator, TokenAuthenticator],
+    conn: types.ConnectionP,
 ) -> bool:
     """TLS setting for requests that do not run through the connection's session.
 
@@ -423,7 +426,7 @@ def _run_refresh_grant(
     except httpx.HTTPStatusError as exc:
         if exc.response.status_code == 400:
             raise errors.AccountError(
-                "Refresh token expired or revoked — re-authentication required"
+                "Refresh token expired or revoked — re-authentication required",
             ) from exc
         raise errors.TokenRequestError(exc) from exc
     tokens = resp.json()
@@ -533,7 +536,7 @@ class PkceAuthenticator(Authenticator):
                     self.send_header("Content-Type", "text/html; charset=utf-8")
                     self.end_headers()
                     self.wfile.write(
-                        f"<h1>Login {outcome}. You may close this window.</h1>".encode()
+                        f"<h1>Login {outcome}. You may close this window.</h1>".encode(),
                     )
                 finally:
                     if cls.code or cls.error:
@@ -547,10 +550,13 @@ class PkceAuthenticator(Authenticator):
         # One thread per connection: browsers open connections in advance without
         # sending a request, and those must not block the callback or the timeout.
         server = http.server.ThreadingHTTPServer(
-            (self.redirect_host, self.redirect_port), _Handler
+            (self.redirect_host, self.redirect_port),
+            _Handler,
         )
         threading.Thread(
-            target=server.serve_forever, kwargs={"poll_interval": 0.1}, daemon=True
+            target=server.serve_forever,
+            kwargs={"poll_interval": 0.1},
+            daemon=True,
         ).start()
         try:
             port = server.server_address[1]
@@ -558,14 +564,18 @@ class PkceAuthenticator(Authenticator):
             verifier, challenge = oauth.generate_pkce()
             state = secrets.token_urlsafe(32)
             auth_url = oauth.build_authorization_url(
-                endpoints.authorization_endpoint, self.client_id, redirect_uri, challenge, state,
+                endpoints.authorization_endpoint,
+                self.client_id,
+                redirect_uri,
+                challenge,
+                state,
             )
             opener = self.on_browser_open or webbrowser.open
             opener(auth_url)
 
             if not received.wait(self.callback_timeout):
                 raise errors.AccountError(
-                    f"PKCE login timed out after {self.callback_timeout}s — no callback received"
+                    f"PKCE login timed out after {self.callback_timeout}s — no callback received",
                 )
         finally:
             server.shutdown()
@@ -597,7 +607,10 @@ class PkceAuthenticator(Authenticator):
     def _resume(self, bundle: Dict[str, Any]) -> bool:
         if self.access_token or self.refresh_token:
             return False
-        if bundle.get("method") != self.METHOD or bundle.get("client_id") != self.client_id:
+        if (
+            bundle.get("method") != self.METHOD
+            or bundle.get("client_id") != self.client_id
+        ):
             return False
         if not (bundle.get("access_token") and bundle.get("refresh_token")):
             return False
@@ -610,7 +623,7 @@ class PkceAuthenticator(Authenticator):
         """Refresh the access token via the refresh_token grant."""
         if not self.refresh_token or not self.token_endpoint:
             raise errors.AccountError(
-                "PkceAuthenticator cannot refresh: no refresh_token or token_endpoint stored"
+                "PkceAuthenticator cannot refresh: no refresh_token or token_endpoint stored",
             )
         return _run_refresh_grant(self, conn)
 
@@ -701,14 +714,20 @@ class TokenAuthenticator(Authenticator):
         conn.session.auth = BearerAuth(self.access_token)
 
     def _resume(self, bundle: Dict[str, Any]) -> bool:
-        if bundle.get("method") != self.METHOD or bundle.get("client_id") != self.client_id:
+        if (
+            bundle.get("method") != self.METHOD
+            or bundle.get("client_id") != self.client_id
+        ):
             return False
         if not (bundle.get("access_token") and bundle.get("refresh_token")):
             return False
         # Without this check the stored tokens of one user would win over the
         # tokens of another user that the caller passes.
         initial = bundle.get("initial_token_hash") or _token_hash(bundle["refresh_token"])
-        if self._initial_token_hash not in (initial, _token_hash(bundle["refresh_token"])):
+        if self._initial_token_hash not in (
+            initial,
+            _token_hash(bundle["refresh_token"]),
+        ):
             return False
         self.access_token = bundle["access_token"]
         self.refresh_token = bundle["refresh_token"]

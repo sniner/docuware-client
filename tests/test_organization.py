@@ -12,20 +12,23 @@ _ORG_CONFIG = {
     "Name": "Test Org",
     "Id": "org1",
     "Links": [
-        {"rel": "filecabinets", "href": "/DocuWare/Platform/Organizations/org1/FileCabinets"},
-        {"rel": "dialogs",      "href": "/DocuWare/Platform/Organizations/org1/Dialogs"},
-        {"rel": "users",        "href": "/DocuWare/Platform/Organizations/org1/Users"},
-        {"rel": "groups",       "href": "/DocuWare/Platform/Organizations/org1/Groups"},
-        {"rel": "userInfo",     "href": "/DocuWare/Platform/Organizations/org1/UserInfo"},
-        {"rel": "self",         "href": "/DocuWare/Platform/Organizations/org1"},
+        {
+            "rel": "filecabinets",
+            "href": "/DocuWare/Platform/Organizations/org1/FileCabinets",
+        },
+        {"rel": "dialogs", "href": "/DocuWare/Platform/Organizations/org1/Dialogs"},
+        {"rel": "users", "href": "/DocuWare/Platform/Organizations/org1/Users"},
+        {"rel": "groups", "href": "/DocuWare/Platform/Organizations/org1/Groups"},
+        {"rel": "userInfo", "href": "/DocuWare/Platform/Organizations/org1/UserInfo"},
+        {"rel": "self", "href": "/DocuWare/Platform/Organizations/org1"},
     ],
 }
 
 _FC_RESPONSE = {
     "FileCabinet": [
         {"Id": "fc1", "Name": "Archive", "IsBasket": False, "Links": []},
-        {"Id": "bk1", "Name": "Inbox",   "IsBasket": True,  "Links": []},
-    ]
+        {"Id": "bk1", "Name": "Inbox", "IsBasket": True, "Links": []},
+    ],
 }
 
 
@@ -43,12 +46,14 @@ def _make_org(side_effects=None, return_value=None):
 
 # --- conn property ---
 
+
 def test_organization_conn_property():
     org, mock_conn = _make_org()
     assert org.conn is mock_conn
 
 
 # --- all_cabinets ---
+
 
 def test_organization_all_cabinets_returns_both():
     org, _ = _make_org(return_value=_FC_RESPONSE)
@@ -64,6 +69,7 @@ def test_organization_all_cabinets_cached():
 
 # --- basket() ---
 
+
 def test_organization_basket_by_name():
     org, _ = _make_org(return_value=_FC_RESPONSE)
     bk = org.basket("Inbox")
@@ -78,6 +84,7 @@ def test_organization_basket_not_found_returns_none():
 
 # --- my_tasks ---
 
+
 def test_organization_my_tasks_raises_not_implemented():
     org, _ = _make_org()
     with pytest.raises(NotImplementedError):
@@ -86,15 +93,30 @@ def test_organization_my_tasks_raises_not_implemented():
 
 # --- dialogs ---
 
+
 def test_organization_dialogs_filtered_by_known_fc():
-    fc_resp = {"FileCabinet": [{"Id": "fc1", "Name": "Archive", "IsBasket": False, "Links": []}]}
+    fc_resp = {
+        "FileCabinet": [{"Id": "fc1", "Name": "Archive", "IsBasket": False, "Links": []}],
+    }
     dlg_resp = {
         "Dialog": [
-            {"$type": "DialogInfo", "Id": "dlg1", "Type": "Search",
-             "FileCabinetId": "fc1", "DisplayName": "Search", "Links": []},
-            {"$type": "DialogInfo", "Id": "dlg2", "Type": "Search",
-             "FileCabinetId": "unknown_fc", "DisplayName": "Orphan", "Links": []},
-        ]
+            {
+                "$type": "DialogInfo",
+                "Id": "dlg1",
+                "Type": "Search",
+                "FileCabinetId": "fc1",
+                "DisplayName": "Search",
+                "Links": [],
+            },
+            {
+                "$type": "DialogInfo",
+                "Id": "dlg2",
+                "Type": "Search",
+                "FileCabinetId": "unknown_fc",
+                "DisplayName": "Orphan",
+                "Links": [],
+            },
+        ],
     }
     org, _ = _make_org(side_effects=[fc_resp, dlg_resp])
     dlgs = org.dialogs
@@ -103,11 +125,21 @@ def test_organization_dialogs_filtered_by_known_fc():
 
 
 def test_organization_dialogs_cached():
-    fc_resp = {"FileCabinet": [{"Id": "fc1", "Name": "Archive", "IsBasket": False, "Links": []}]}
-    dlg_resp = {"Dialog": [
-        {"$type": "DialogInfo", "Id": "dlg1", "Type": "Search",
-         "FileCabinetId": "fc1", "DisplayName": "Search", "Links": []}
-    ]}
+    fc_resp = {
+        "FileCabinet": [{"Id": "fc1", "Name": "Archive", "IsBasket": False, "Links": []}],
+    }
+    dlg_resp = {
+        "Dialog": [
+            {
+                "$type": "DialogInfo",
+                "Id": "dlg1",
+                "Type": "Search",
+                "FileCabinetId": "fc1",
+                "DisplayName": "Search",
+                "Links": [],
+            },
+        ],
+    }
     org, mock_conn = _make_org(side_effects=[fc_resp, dlg_resp])
     _ = org.dialogs
     _ = org.dialogs
@@ -116,12 +148,23 @@ def test_organization_dialogs_cached():
 
 # --- dialog() ---
 
+
 def test_organization_dialog_by_name():
-    fc_resp = {"FileCabinet": [{"Id": "fc1", "Name": "Archive", "IsBasket": False, "Links": []}]}
-    dlg_resp = {"Dialog": [
-        {"$type": "DialogInfo", "Id": "dlg1", "Type": "Search",
-         "FileCabinetId": "fc1", "DisplayName": "My Search", "Links": []}
-    ]}
+    fc_resp = {
+        "FileCabinet": [{"Id": "fc1", "Name": "Archive", "IsBasket": False, "Links": []}],
+    }
+    dlg_resp = {
+        "Dialog": [
+            {
+                "$type": "DialogInfo",
+                "Id": "dlg1",
+                "Type": "Search",
+                "FileCabinetId": "fc1",
+                "DisplayName": "My Search",
+                "Links": [],
+            },
+        ],
+    }
     org, _ = _make_org(side_effects=[fc_resp, dlg_resp])
     d = org.dialog("My Search")
     assert d is not None
@@ -130,9 +173,11 @@ def test_organization_dialog_by_name():
 
 # --- info ---
 
+
 def test_organization_info_strips_empty_lines():
     info_resp = {
-        "Name": "Test Org", "Id": "org1",
+        "Name": "Test Org",
+        "Id": "org1",
         "Links": [{"rel": "self", "href": "/DocuWare/Platform/Organizations/org1"}],
         "AdditionalInfo": {
             "CompanyNames": ["Test Org", "", ""],
@@ -147,7 +192,8 @@ def test_organization_info_strips_empty_lines():
 
 def test_organization_info_falls_back_to_org_name_when_all_empty():
     info_resp = {
-        "Name": "Test Org", "Id": "org1",
+        "Name": "Test Org",
+        "Id": "org1",
         "Links": [],
         "AdditionalInfo": {"CompanyNames": ["", ""], "AddressLines": []},
     }
@@ -172,7 +218,9 @@ def test_organization_info_handles_absent_additional_info():
 
 def test_organization_info_cached():
     info_resp = {
-        "Name": "Test Org", "Id": "org1", "Links": [],
+        "Name": "Test Org",
+        "Id": "org1",
+        "Links": [],
         "AdditionalInfo": {"CompanyNames": ["Test Org"], "AddressLines": []},
     }
     org, mock_conn = _make_org(return_value=info_resp)
@@ -182,6 +230,7 @@ def test_organization_info_cached():
 
 
 # --- users / groups ---
+
 
 def test_organization_users_returns_users_object():
     org, _ = _make_org()
@@ -194,6 +243,7 @@ def test_organization_groups_returns_groups_object():
 
 
 # --- __str__ ---
+
 
 def test_organization_str():
     org, _ = _make_org()

@@ -29,9 +29,10 @@ def _token_auth(client: DocuwareClient) -> TokenAuthenticator:
     assert isinstance(authenticator, TokenAuthenticator)
     return authenticator
 
+
 # connect_with_tokens is deprecated but still under test until removal
 _DEPRECATION_OK = pytest.mark.filterwarnings(
-    "ignore:connect_with_tokens is deprecated:DeprecationWarning"
+    "ignore:connect_with_tokens is deprecated:DeprecationWarning",
 )
 
 
@@ -40,16 +41,21 @@ def _auth_handler():
         path = req.url.path
         if "/IdentityServiceInfo" in path:
             return httpx.Response(
-                200, json={"IdentityServiceUrl": f"{BASE_URL}/DocuWare/Identity"}
+                200,
+                json={"IdentityServiceUrl": f"{BASE_URL}/DocuWare/Identity"},
             )
         if "openid-configuration" in path:
             return httpx.Response(
-                200, json={"token_endpoint": "/DocuWare/Identity/connect/token"}
+                200,
+                json={"token_endpoint": "/DocuWare/Identity/connect/token"},
             )
         if "/connect/token" in path:
             return httpx.Response(200, json={"access_token": "test_token"})
         if path == "/DocuWare/Platform":
-            return httpx.Response(200, json={"Version": "7.10", "Links": [], "Resources": []})
+            return httpx.Response(
+                200,
+                json={"Version": "7.10", "Links": [], "Resources": []},
+            )
         return httpx.Response(404)
 
     return handler
@@ -60,7 +66,13 @@ def _patched_init(handler):
     original = DocuwareClient.__init__
 
     def patched(self, url, verify_certificate=True, timeout=None, authenticator=None):
-        original(self, url, verify_certificate, timeout=timeout, authenticator=authenticator)
+        original(
+            self,
+            url,
+            verify_certificate,
+            timeout=timeout,
+            authenticator=authenticator,
+        )
         self.conn.session = httpx.Client(transport=httpx.MockTransport(handler))
 
     return patched
@@ -118,7 +130,7 @@ def test_connect_reads_credentials_file(tmp_path, monkeypatch):
     monkeypatch.delenv("DW_PASSWORD", raising=False)
     creds_file = tmp_path / "creds.json"
     creds_file.write_text(
-        json.dumps({"url": BASE_URL, "username": "fileuser", "password": "filepass"})
+        json.dumps({"url": BASE_URL, "username": "fileuser", "password": "filepass"}),
     )
     with patch("docuware.client.DocuwareClient.__init__", _patched_init(_auth_handler())):
         client = connect(credentials_file=creds_file)
@@ -132,7 +144,10 @@ def test_connect_saves_credentials_to_file(tmp_path, monkeypatch):
     creds_file = tmp_path / "new_creds.json"
     with patch("docuware.client.DocuwareClient.__init__", _patched_init(_auth_handler())):
         connect(
-            url=BASE_URL, username="saveuser", password="savepass", credentials_file=creds_file
+            url=BASE_URL,
+            username="saveuser",
+            password="savepass",
+            credentials_file=creds_file,
         )
     assert creds_file.exists()
     saved = json.loads(creds_file.read_text())
@@ -172,7 +187,8 @@ def test_connect_with_explicit_authenticator(tmp_path, monkeypatch):
         connect(
             url=BASE_URL,
             authenticator=ClientCredentialsAuthenticator(
-                client_id="cid", client_secret="sec",
+                client_id="cid",
+                client_secret="sec",
             ),
             credential_store=JsonFileCredentialStore(creds_file),
         )
@@ -187,13 +203,17 @@ def test_connect_rebuilds_authenticator_from_store(tmp_path, monkeypatch):
     """Path 2: populated store with method='client_credentials' rebuilds the auth."""
     monkeypatch.delenv("DW_URL", raising=False)
     creds_file = tmp_path / "creds.json"
-    creds_file.write_text(json.dumps({
-        "method": "client_credentials",
-        "url": BASE_URL,
-        "client_id": "stored_cid",
-        "client_secret": "stored_sec",
-        "scope": "docuware.platform",
-    }))
+    creds_file.write_text(
+        json.dumps(
+            {
+                "method": "client_credentials",
+                "url": BASE_URL,
+                "client_id": "stored_cid",
+                "client_secret": "stored_sec",
+                "scope": "docuware.platform",
+            },
+        ),
+    )
     from docuware.auth import ClientCredentialsAuthenticator
     from docuware.persistence import JsonFileCredentialStore
 
@@ -206,6 +226,7 @@ def test_connect_rebuilds_authenticator_from_store(tmp_path, monkeypatch):
 
 def test_connect_credentials_file_and_credential_store_mutually_exclusive(tmp_path):
     from docuware.persistence import JsonFileCredentialStore
+
     with pytest.raises(ValueError, match="mutually exclusive"):
         connect(
             credentials_file=tmp_path / "a.json",
@@ -215,21 +236,28 @@ def test_connect_credentials_file_and_credential_store_mutually_exclusive(tmp_pa
 
 def _token_handler_for_client_credentials():
     """Mock the discovery + token endpoints for the client_credentials grant."""
+
     def handler(req):
         path = req.url.path
         if "/IdentityServiceInfo" in path:
             return httpx.Response(
-                200, json={"IdentityServiceUrl": f"{BASE_URL}/DocuWare/Identity"}
+                200,
+                json={"IdentityServiceUrl": f"{BASE_URL}/DocuWare/Identity"},
             )
         if "openid-configuration" in path:
             return httpx.Response(
-                200, json={"token_endpoint": "/DocuWare/Identity/connect/token"}
+                200,
+                json={"token_endpoint": "/DocuWare/Identity/connect/token"},
             )
         if "/connect/token" in path:
             return httpx.Response(200, json={"access_token": "cc_at"})
         if path == "/DocuWare/Platform":
-            return httpx.Response(200, json={"Version": "7.11", "Links": [], "Resources": []})
+            return httpx.Response(
+                200,
+                json={"Version": "7.11", "Links": [], "Resources": []},
+            )
         return httpx.Response(404)
+
     return handler
 
 
@@ -242,7 +270,10 @@ def _token_handler():
     def handler(req):
         path = req.url.path
         if path == "/DocuWare/Platform":
-            return httpx.Response(200, json={"Version": "7.11", "Links": [], "Resources": []})
+            return httpx.Response(
+                200,
+                json={"Version": "7.11", "Links": [], "Resources": []},
+            )
         return httpx.Response(404)
 
     return handler
@@ -250,7 +281,10 @@ def _token_handler():
 
 @_DEPRECATION_OK
 def test_connect_with_tokens_sets_version():
-    with patch("docuware.client.DocuwareClient.__init__", _patched_init(_token_handler())):
+    with patch(
+        "docuware.client.DocuwareClient.__init__",
+        _patched_init(_token_handler()),
+    ):
         client = connect_with_tokens(
             url=BASE_URL,
             access_token="at_123",
@@ -264,7 +298,10 @@ def test_connect_with_tokens_sets_version():
 
 @_DEPRECATION_OK
 def test_connect_with_tokens_sets_bearer_auth():
-    with patch("docuware.client.DocuwareClient.__init__", _patched_init(_token_handler())):
+    with patch(
+        "docuware.client.DocuwareClient.__init__",
+        _patched_init(_token_handler()),
+    ):
         client = connect_with_tokens(
             url=BASE_URL,
             access_token="at_123",
@@ -278,7 +315,10 @@ def test_connect_with_tokens_sets_bearer_auth():
 @_DEPRECATION_OK
 def test_connect_with_tokens_passes_callback():
     callback = MagicMock()
-    with patch("docuware.client.DocuwareClient.__init__", _patched_init(_token_handler())):
+    with patch(
+        "docuware.client.DocuwareClient.__init__",
+        _patched_init(_token_handler()),
+    ):
         client = connect_with_tokens(
             url=BASE_URL,
             access_token="at_123",
@@ -310,8 +350,13 @@ class _MemoryCredentialStore(CredentialStore):
 
 @_DEPRECATION_OK
 def test_connect_with_tokens_uses_store_tokens():
-    store = _MemoryCredentialStore({"access_token": "from_store", "refresh_token": "rt_store"})
-    with patch("docuware.client.DocuwareClient.__init__", _patched_init(_token_handler())):
+    store = _MemoryCredentialStore(
+        {"access_token": "from_store", "refresh_token": "rt_store"},
+    )
+    with patch(
+        "docuware.client.DocuwareClient.__init__",
+        _patched_init(_token_handler()),
+    ):
         client = connect_with_tokens(
             url=BASE_URL,
             token_endpoint="https://login.example.com/token",
@@ -337,7 +382,10 @@ def test_connect_with_tokens_uses_store_tokens():
 @_DEPRECATION_OK
 def test_connect_with_tokens_bootstrap_seeds_empty_store():
     store = _MemoryCredentialStore()  # empty
-    with patch("docuware.client.DocuwareClient.__init__", _patched_init(_token_handler())):
+    with patch(
+        "docuware.client.DocuwareClient.__init__",
+        _patched_init(_token_handler()),
+    ):
         connect_with_tokens(
             url=BASE_URL,
             access_token="at_seed",
@@ -401,7 +449,10 @@ def test_connect_with_tokens_refresh_triggers_store_save():
     """End-to-end: refresh → save() chain populates the store with rotated tokens."""
     store = _MemoryCredentialStore({"access_token": "old_at", "refresh_token": "old_rt"})
 
-    with patch("docuware.client.DocuwareClient.__init__", _patched_init(_token_handler())):
+    with patch(
+        "docuware.client.DocuwareClient.__init__",
+        _patched_init(_token_handler()),
+    ):
         client = connect_with_tokens(
             url=BASE_URL,
             token_endpoint="https://login.example.com/token",

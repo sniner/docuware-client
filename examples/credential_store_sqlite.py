@@ -33,7 +33,9 @@ CLIENT_ID = "<your-client-id-from-DocuWare-App-Registration>"
 DOCUWARE_URL = "<your-DocuWare-URL>"  # e.g. "acme.docuware.cloud"
 REDIRECT_PORT = 18923  # must match the Redirect URI in the App Registration
 
-DB_PATH = pathlib.Path.home() / ".local" / "share" / "docuware-client" / "credentials.sqlite3"
+DB_PATH = (
+    pathlib.Path.home() / ".local" / "share" / "docuware-client" / "credentials.sqlite3"
+)
 
 
 class SqliteCredentialStore(docuware.CredentialStore):

@@ -11,14 +11,23 @@ class TestDocumentOperations(unittest.TestCase):
 
         def handler(request: httpx.Request):
             if request.url.path == "/DocuWare/Platform/Home/IdentityServiceInfo":
-                return httpx.Response(200, json={"IdentityServiceUrl": "https://example.com/DocuWare/Identity"})
-            elif request.url.path == "/DocuWare/Identity/.well-known/openid-configuration":
-                return httpx.Response(200, json={"token_endpoint": "/DocuWare/Identity/connect/token"})
+                return httpx.Response(
+                    200,
+                    json={"IdentityServiceUrl": "https://example.com/DocuWare/Identity"},
+                )
+            elif (
+                request.url.path == "/DocuWare/Identity/.well-known/openid-configuration"
+            ):
+                return httpx.Response(
+                    200,
+                    json={"token_endpoint": "/DocuWare/Identity/connect/token"},
+                )
             elif request.url.path == "/DocuWare/Identity/connect/token":
                 return httpx.Response(200, json={"access_token": "mock_token"})
             elif request.url.path == "/DocuWare/Platform":
                 return httpx.Response(
-                    200, json={"Links": [], "Resources": [], "Version": "7.10"}
+                    200,
+                    json={"Links": [], "Resources": [], "Version": "7.10"},
                 )
             elif request.url.path == "/DocuWare/Platform/FileCabinets/fc1/Documents/doc1":
                 if request.method == "GET":
@@ -45,15 +54,18 @@ class TestDocumentOperations(unittest.TestCase):
                                         {
                                             "rel": "self",
                                             "href": "/DocuWare/Platform/FileCabinets/fc1/Documents/doc1/Sections/sec1",
-                                        }
+                                        },
                                     ],
-                                }
+                                },
                             ],
                         },
                     )
                 elif request.method == "DELETE":
                     return httpx.Response(200)
-            elif request.url.path == "/DocuWare/Platform/FileCabinets/fc1/Documents/doc1/File":
+            elif (
+                request.url.path
+                == "/DocuWare/Platform/FileCabinets/fc1/Documents/doc1/File"
+            ):
                 return httpx.Response(
                     200,
                     content=b"fake_pdf_content",
@@ -74,7 +86,7 @@ class TestDocumentOperations(unittest.TestCase):
                             {
                                 "rel": "fileDownload",
                                 "href": "/DocuWare/Platform/FileCabinets/fc1/Documents/doc1/Sections/sec1/File",
-                            }
+                            },
                         ],
                     },
                 )
@@ -115,7 +127,7 @@ class TestDocumentOperations(unittest.TestCase):
                     {
                         "rel": "fileDownload",
                         "href": "/DocuWare/Platform/FileCabinets/fc1/Documents/doc1/File",
-                    }
+                    },
                 ],
             },
             fc,
@@ -149,9 +161,9 @@ class TestDocumentOperations(unittest.TestCase):
                             {
                                 "rel": "self",
                                 "href": "/DocuWare/Platform/FileCabinets/fc1/Documents/doc1/Sections/sec1",
-                            }
+                            },
                         ],
-                    }
+                    },
                 ],
             },
             fc,
@@ -193,7 +205,7 @@ class TestDocumentOperations(unittest.TestCase):
                     {
                         "rel": "self",
                         "href": "/DocuWare/Platform/FileCabinets/fc1/Documents/doc1",
-                    }
+                    },
                 ],
             },
             fc,
@@ -232,38 +244,71 @@ class TestDocumentAdditional(unittest.TestCase):
         def handler(request: httpx.Request):
             path = request.url.path
             if path == "/DocuWare/Platform/Home/IdentityServiceInfo":
-                return httpx.Response(200, json={"IdentityServiceUrl": "https://example.com/DocuWare/Identity"})
+                return httpx.Response(
+                    200,
+                    json={"IdentityServiceUrl": "https://example.com/DocuWare/Identity"},
+                )
             elif path == "/DocuWare/Identity/.well-known/openid-configuration":
-                return httpx.Response(200, json={"token_endpoint": "/DocuWare/Identity/connect/token"})
+                return httpx.Response(
+                    200,
+                    json={"token_endpoint": "/DocuWare/Identity/connect/token"},
+                )
             elif path == "/DocuWare/Identity/connect/token":
                 return httpx.Response(200, json={"access_token": "mock_token"})
             elif path == "/DocuWare/Platform":
-                return httpx.Response(200, json={"Links": [], "Resources": [], "Version": "7.10"})
-            elif path == f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Thumbnail":
                 return httpx.Response(
-                    200, content=b"thumb_bytes",
-                    headers={"Content-Type": "image/png",
-                             "Content-Disposition": 'attachment; filename="thumb.png"'},
+                    200,
+                    json={"Links": [], "Resources": [], "Version": "7.10"},
                 )
-            elif path == f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/FileDownloadAsArchive":
+            elif (
+                path
+                == f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Thumbnail"
+            ):
                 return httpx.Response(
-                    200, content=b"zip_bytes",
-                    headers={"Content-Type": "application/zip",
-                             "Content-Disposition": 'attachment; filename="archive.zip"'},
+                    200,
+                    content=b"thumb_bytes",
+                    headers={
+                        "Content-Type": "image/png",
+                        "Content-Disposition": 'attachment; filename="thumb.png"',
+                    },
                 )
-            elif path == f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Fields":
+            elif (
+                path
+                == f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/FileDownloadAsArchive"
+            ):
+                return httpx.Response(
+                    200,
+                    content=b"zip_bytes",
+                    headers={
+                        "Content-Type": "application/zip",
+                        "Content-Disposition": 'attachment; filename="archive.zip"',
+                    },
+                )
+            elif (
+                path
+                == f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Fields"
+            ):
                 if request.method == "PUT":
                     return httpx.Response(200, json={"Id": self.doc_id, "Links": []})
-            elif path == f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Sections":
+            elif (
+                path
+                == f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Sections"
+            ):
                 if request.method == "POST":
-                    return httpx.Response(200, json={
-                        "Id": "sec_new",
-                        "ContentType": "text/plain",
-                        "OriginalFileName": "note.txt",
-                        "FileSize": 5,
-                        "Links": [],
-                    })
-            elif path == f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Sections/sec1":
+                    return httpx.Response(
+                        200,
+                        json={
+                            "Id": "sec_new",
+                            "ContentType": "text/plain",
+                            "OriginalFileName": "note.txt",
+                            "FileSize": 5,
+                            "Links": [],
+                        },
+                    )
+            elif (
+                path
+                == f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Sections/sec1"
+            ):
                 if request.method == "DELETE":
                     return httpx.Response(200)
             return httpx.Response(404)
@@ -281,15 +326,38 @@ class TestDocumentAdditional(unittest.TestCase):
         mock_org.client = self.client
         fc = FileCabinet({"Id": self.fc_id}, mock_org)
         links = [
-            {"rel": "self",              "href": f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}"},
-            {"rel": "thumbnail",         "href": f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Thumbnail"},
-            {"rel": "fileDownload",      "href": f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/File"},
-            {"rel": "downloadAsArchive", "href": f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/FileDownloadAsArchive"},
-            {"rel": "fields",            "href": f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Fields"},
-            {"rel": "files",             "href": f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Sections"},
+            {
+                "rel": "self",
+                "href": f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}",
+            },
+            {
+                "rel": "thumbnail",
+                "href": f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Thumbnail",
+            },
+            {
+                "rel": "fileDownload",
+                "href": f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/File",
+            },
+            {
+                "rel": "downloadAsArchive",
+                "href": f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/FileDownloadAsArchive",
+            },
+            {
+                "rel": "fields",
+                "href": f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Fields",
+            },
+            {
+                "rel": "files",
+                "href": f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Sections",
+            },
         ] + (extra_links or [])
         return Document(
-            {"Id": self.doc_id, "Title": "Test Doc", "Links": links, "Sections": sections or []},
+            {
+                "Id": self.doc_id,
+                "Title": "Test Doc",
+                "Links": links,
+                "Sections": sections or [],
+            },
             fc,
         )
 
@@ -297,6 +365,7 @@ class TestDocumentAdditional(unittest.TestCase):
 
     def test_assert_alive_raises_on_deleted_doc(self):
         from docuware import errors
+
         doc = self._make_doc()
         doc._deleted = True
         with self.assertRaises(errors.DataError):
@@ -309,6 +378,7 @@ class TestDocumentAdditional(unittest.TestCase):
             doc.update({})
         with self.assertRaises(errors.DataError):
             import io
+
             doc.upload_attachment(io.BytesIO(b"x"))
 
     # --- field() ---
@@ -322,13 +392,16 @@ class TestDocumentAdditional(unittest.TestCase):
         mock_org = MagicMock(spec=OrganizationP)
         mock_org.client = self.client
         fc = FileCabinet({"Id": self.fc_id}, mock_org)
-        doc = Document({
-            "Id": self.doc_id,
-            "Fields": [
-                {"FieldName": "COMPANY", "Item": "ACME", "ItemElementName": "String"},
-            ],
-            "Links": [],
-        }, fc)
+        doc = Document(
+            {
+                "Id": self.doc_id,
+                "Fields": [
+                    {"FieldName": "COMPANY", "Item": "ACME", "ItemElementName": "String"},
+                ],
+                "Links": [],
+            },
+            fc,
+        )
         f = doc.field("COMPANY")
         assert f is not None
         self.assertEqual(f.id, "COMPANY")
@@ -366,7 +439,9 @@ class TestDocumentAdditional(unittest.TestCase):
         doc._set_fields([status])
         answer = {"Field": [{**status, "Item": "new"}]}
         doc.client.conn.session = httpx.Client(
-            transport=httpx.MockTransport(lambda request: httpx.Response(200, json=answer))
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(200, json=answer),
+            ),
         )
         doc.update({"STATUS": "new"})
         field = doc.field("STATUS")
@@ -377,6 +452,7 @@ class TestDocumentAdditional(unittest.TestCase):
 
     def test_upload_attachment_from_io(self):
         import io
+
         doc = self._make_doc()
         f = io.BytesIO(b"hello")
         f.name = "note.txt"
@@ -387,12 +463,20 @@ class TestDocumentAdditional(unittest.TestCase):
     # --- DocumentAttachment.delete() ---
 
     def test_attachment_delete_removes_from_list(self):
-        doc = self._make_doc(sections=[{
-            "Id": "sec1",
-            "OriginalFileName": "old.pdf",
-            "Links": [{"rel": "self",
-                       "href": f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Sections/sec1"}],
-        }])
+        doc = self._make_doc(
+            sections=[
+                {
+                    "Id": "sec1",
+                    "OriginalFileName": "old.pdf",
+                    "Links": [
+                        {
+                            "rel": "self",
+                            "href": f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Sections/sec1",
+                        },
+                    ],
+                },
+            ],
+        )
         att = doc.attachments[0]
         self.assertEqual(len(doc.attachments), 1)
         att.delete()
@@ -401,12 +485,16 @@ class TestDocumentAdditional(unittest.TestCase):
     # --- DocumentAttachment.__str__ ---
 
     def test_attachment_str_representation(self):
-        doc = self._make_doc(sections=[{
-            "Id": "sec1",
-            "OriginalFileName": "report.pdf",
-            "ContentType": "application/pdf",
-            "Links": [],
-        }])
+        doc = self._make_doc(
+            sections=[
+                {
+                    "Id": "sec1",
+                    "OriginalFileName": "report.pdf",
+                    "ContentType": "application/pdf",
+                    "Links": [],
+                },
+            ],
+        )
         s = str(doc.attachments[0])
         self.assertIn("report.pdf", s)
         self.assertIn("sec1", s)

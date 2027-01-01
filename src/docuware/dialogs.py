@@ -129,7 +129,10 @@ class SearchDialog(Dialog):
         self._load()
         assert self._query is not None
         return self._query.search(
-            conditions=conditions, operation=operation, order_by=order_by, quote=quote,
+            conditions=conditions,
+            operation=operation,
+            order_by=order_by,
+            quote=quote,
         )
 
 
@@ -182,7 +185,10 @@ class ConditionParser:
         return field
 
     def _term(
-        self, name: str, value: Union[str, Sequence[Optional[str]]], quote: QuoteMode = QuoteMode.NONE
+        self,
+        name: str,
+        value: Union[str, Sequence[Optional[str]]],
+        quote: QuoteMode = QuoteMode.NONE,
     ) -> Tuple[str, List[Optional[str]]]:
         field = self.field_by_name(name)
         converted: List[Optional[str]]
@@ -201,17 +207,22 @@ class ConditionParser:
         return field.id, converted
 
     def parse_list(
-        self, conditions: Union[List[str], Tuple[str]]
+        self,
+        conditions: Union[List[str], Tuple[str]],
     ) -> List[Tuple[str, List[Optional[str]]]]:
         return [self._term(*parser.parse_search_condition(c)) for c in conditions]
 
     def parse_dict(
-        self, conditions: Dict[str, Union[str, List[Optional[str]]]], quote: QuoteMode = QuoteMode.PARTIAL
+        self,
+        conditions: Dict[str, Union[str, List[Optional[str]]]],
+        quote: QuoteMode = QuoteMode.PARTIAL,
     ) -> List[Tuple[str, List[Optional[str]]]]:
         return [self._term(k, v, quote) for k, v in conditions.items()]
 
     def parse(
-        self, conditions: types.SearchConditionsT, quote: QuoteMode = QuoteMode.PARTIAL
+        self,
+        conditions: types.SearchConditionsT,
+        quote: QuoteMode = QuoteMode.PARTIAL,
     ) -> List[Tuple[str, List[Optional[str]]]]:
         if isinstance(conditions, str):
             return self.parse_list([conditions])
@@ -244,9 +255,7 @@ class SearchQuery:
         "default": "Default",
     }
 
-    def _build_sort_order(
-        self, order_by: types.OrderByT
-    ) -> List[Dict[str, str]]:
+    def _build_sort_order(self, order_by: types.OrderByT) -> List[Dict[str, str]]:
         """Resolve field names and normalise directions for SortOrder body element."""
         result: List[Dict[str, str]] = []
         for field_name, direction in order_by:
@@ -254,7 +263,7 @@ class SearchQuery:
             key = (direction or "asc").strip().lower()
             if key not in self._DIRECTION_MAP:
                 raise errors.SearchConditionError(
-                    f"Invalid sort direction: {direction!r} (allowed: asc, desc, default)"
+                    f"Invalid sort direction: {direction!r} (allowed: asc, desc, default)",
                 )
             result.append({"Field": field.id, "Direction": self._DIRECTION_MAP[key]})
         return result
@@ -276,7 +285,7 @@ class SearchQuery:
                 op = Operation(operation.strip().capitalize()).value
             except ValueError:
                 raise errors.SearchConditionError(
-                    f"Invalid operation: {operation!r} (allowed: and, or)"
+                    f"Invalid operation: {operation!r} (allowed: and, or)",
                 ) from None
         data: Dict[str, Any] = {
             "Condition": [{"DBName": k, "Value": v} for k, v in terms],
@@ -349,7 +358,10 @@ class SearchResultItem:
         if self._document is None:
             dw = self.result.query.dialog.client
             config = dw.conn.get_json(self.endpoints["self"])
-            self._document = document.Document(config, self.result.query.dialog.file_cabinet)
+            self._document = document.Document(
+                config,
+                self.result.query.dialog.file_cabinet,
+            )
         return self._document
 
     def __str__(self) -> str:

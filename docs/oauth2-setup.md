@@ -80,10 +80,10 @@ Same as Native, but the App Registration produces an additional
 server (not localhost). Pass the secret to `PkceAuthenticator`:
 
 ```python
-authenticator=docuware.PkceAuthenticator(
+authenticator = docuware.PkceAuthenticator(
     client_id="...",
     client_secret="...",
-    redirect_port=443,   # or whatever your web server listens on
+    redirect_port=443,  # or whatever your web server listens on
 )
 ```
 
@@ -174,7 +174,8 @@ class SqliteCredentialStore(docuware.CredentialStore):
 
     def load(self):
         row = self.conn.execute(
-            "SELECT bundle FROM dw_credentials WHERE key = ?", (self.key,),
+            "SELECT bundle FROM dw_credentials WHERE key = ?",
+            (self.key,),
         ).fetchone()
         return json.loads(row[0]) if row else None
 

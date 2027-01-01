@@ -15,9 +15,15 @@ class TestSearchFlow(unittest.TestCase):
         def handler(request: httpx.Request):
             path = request.url.path
             if path == "/DocuWare/Platform/Home/IdentityServiceInfo":
-                return httpx.Response(200, json={"IdentityServiceUrl": "https://example.com/DocuWare/Identity"})
+                return httpx.Response(
+                    200,
+                    json={"IdentityServiceUrl": "https://example.com/DocuWare/Identity"},
+                )
             elif path == "/DocuWare/Identity/.well-known/openid-configuration":
-                return httpx.Response(200, json={"token_endpoint": "/DocuWare/Identity/connect/token"})
+                return httpx.Response(
+                    200,
+                    json={"token_endpoint": "/DocuWare/Identity/connect/token"},
+                )
             elif path == "/DocuWare/Identity/connect/token":
                 return httpx.Response(200, json={"access_token": "mock_token"})
             elif path == "/DocuWare/Platform":
@@ -25,7 +31,10 @@ class TestSearchFlow(unittest.TestCase):
                     200,
                     json={
                         "Links": [
-                            {"rel": "organizations", "href": "/DocuWare/Platform/Organizations"}
+                            {
+                                "rel": "organizations",
+                                "href": "/DocuWare/Platform/Organizations",
+                            },
                         ],
                         "Resources": [],
                         "Version": "7.10",
@@ -43,10 +52,10 @@ class TestSearchFlow(unittest.TestCase):
                                     {
                                         "rel": "filecabinets",
                                         "href": "/DocuWare/Platform/Organizations/1/FileCabinets",
-                                    }
+                                    },
                                 ],
-                            }
-                        ]
+                            },
+                        ],
                     },
                 )
             elif path == "/DocuWare/Platform/Organizations/1/FileCabinets":
@@ -61,10 +70,10 @@ class TestSearchFlow(unittest.TestCase):
                                     {
                                         "rel": "dialogs",
                                         "href": "/DocuWare/Platform/FileCabinets/fc1/Dialogs",
-                                    }
+                                    },
                                 ],
-                            }
-                        ]
+                            },
+                        ],
                     },
                 )
             elif "/Dialogs" in path and "fc1" in path and not path.endswith("dlg1"):
@@ -82,10 +91,10 @@ class TestSearchFlow(unittest.TestCase):
                                     {
                                         "rel": "self",
                                         "href": "/DocuWare/Platform/FileCabinets/fc1/Dialogs/dlg1",
-                                    }
+                                    },
                                 ],
-                            }
-                        ]
+                            },
+                        ],
                     },
                 )
             elif path.endswith("/dlg1"):
@@ -110,7 +119,7 @@ class TestSearchFlow(unittest.TestCase):
                                     "rel": "dialogExpression",
                                     "href": "/DocuWare/Platform/FileCabinets/fc1/Query/DialogExpression",
                                 },
-                            ]
+                            ],
                         },
                     },
                 )
@@ -133,9 +142,9 @@ class TestSearchFlow(unittest.TestCase):
                                     {
                                         "rel": "self",
                                         "href": "/DocuWare/Platform/FileCabinets/fc1/Documents/doc1",
-                                    }
+                                    },
                                 ],
-                            }
+                            },
                         ],
                         "Links": [],
                     },
@@ -150,7 +159,7 @@ class TestSearchFlow(unittest.TestCase):
                             {
                                 "rel": "self",
                                 "href": "/DocuWare/Platform/FileCabinets/fc1/Documents/doc1",
-                            }
+                            },
                         ],
                     },
                 )
@@ -191,10 +200,12 @@ class TestSearchFlow(unittest.TestCase):
 
     def test_order_by_multiple_fields_preserve_order(self):
         dlg = self._dlg()
-        list(dlg.search(
-            "COMPANY=ACME",
-            order_by=[("BELEGDATUM", "desc"), ("COMPANY", "asc")],
-        ))
+        list(
+            dlg.search(
+                "COMPANY=ACME",
+                order_by=[("BELEGDATUM", "desc"), ("COMPANY", "asc")],
+            ),
+        )
         self.assertEqual(
             self.captured_bodies[-1].get("SortOrder"),
             [

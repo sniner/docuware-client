@@ -26,7 +26,9 @@ class Organization:
         if self._all_cabinets is None:
             result = self.client.conn.get_json(self.endpoints["filecabinets"])
             self._all_cabinets = [
-                filecabinet.Basket(fc, self) if fc.get("IsBasket") else filecabinet.FileCabinet(fc, self)
+                filecabinet.Basket(fc, self)
+                if fc.get("IsBasket")
+                else filecabinet.FileCabinet(fc, self)
                 for fc in result.get("FileCabinet", [])
             ]
         return self._all_cabinets
@@ -40,15 +42,32 @@ class Organization:
         return [fc for fc in self._ensure_cabinets() if not fc.is_basket]
 
     @overload
-    def file_cabinet(self, key: str, *, required: Literal[True]) -> types.FileCabinetP: ...
+    def file_cabinet(
+        self,
+        key: str,
+        *,
+        required: Literal[True],
+    ) -> types.FileCabinetP: ...
 
     @overload
     def file_cabinet(
-        self, key: str, *, required: Literal[False] = False
+        self,
+        key: str,
+        *,
+        required: Literal[False] = False,
     ) -> Optional[types.FileCabinetP]: ...
 
-    def file_cabinet(self, key: str, *, required: bool = False) -> Optional[types.FileCabinetP]:
-        return structs.first_item_by_id_or_name(self.file_cabinets, key, required=required)
+    def file_cabinet(
+        self,
+        key: str,
+        *,
+        required: bool = False,
+    ) -> Optional[types.FileCabinetP]:
+        return structs.first_item_by_id_or_name(
+            self.file_cabinets,
+            key,
+            required=required,
+        )
 
     @property
     def baskets(self) -> List[types.FileCabinetP]:
@@ -59,7 +78,10 @@ class Organization:
 
     @overload
     def basket(
-        self, key: str, *, required: Literal[False] = False
+        self,
+        key: str,
+        *,
+        required: Literal[False] = False,
     ) -> Optional[types.FileCabinetP]: ...
 
     def basket(self, key: str, *, required: bool = False) -> Optional[types.FileCabinetP]:
@@ -81,7 +103,8 @@ class Organization:
             self._dialogs = [
                 dialogs.Dialog.from_config(dlg, fc_by_id[dlg.get("FileCabinetId")])
                 for dlg in result.get("Dialog", [])
-                if dlg.get("$type") == "DialogInfo" and dlg.get("FileCabinetId") in fc_by_id
+                if dlg.get("$type") == "DialogInfo"
+                and dlg.get("FileCabinetId") in fc_by_id
             ]
         return self._dialogs or []
 
