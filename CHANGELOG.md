@@ -22,6 +22,12 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
   container images need the system's CA certificates installed (package ``ca-certificates``).
   ``SSL_CERT_FILE`` and ``SSL_CERT_DIR`` are still used if set
 
+### Changed
+
+- **`TokenAuthenticator`** without a refresh token or token endpoint: an expired access token
+  raises ``AccountError`` saying what is missing. Previously the error was about the
+  connection or the refresh token
+
 ## [0.9.1] - 2027-01-01
 
 ### Added

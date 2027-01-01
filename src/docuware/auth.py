@@ -15,8 +15,8 @@ from typing import Any, ClassVar
 
 import httpx2
 
-from docuware import cijson, errors, persistence, types
-from docuware.conn import _server_message
+from docuware import cijson, errors, oauth, persistence, types
+from docuware.conn import _raise_for_status
 from docuware.const import ACCEPT_JSON, BASE_HEADERS
 
 log = logging.getLogger(__name__)
@@ -144,15 +144,8 @@ class Authenticator(ABC, types.AuthenticatorP):
     def _get(self, conn: types.ConnectionP, path: str) -> dict:
         url = conn.make_url(path)
         resp = conn.session.get(url, headers={**BASE_HEADERS, **ACCEPT_JSON}, auth=None)
-        if resp.is_success:
-            return cijson.loads(resp.text)
-        msg = _server_message(resp)
-        raise errors.ResourceError(
-            f"GET {resp.status_code}" + (f": {msg}" if msg else ""),
-            url=url,
-            status_code=resp.status_code,
-            server_message=msg,
-        )
+        _raise_for_status(resp, url, "GET")
+        return cijson.loads(resp.text)
 
     def _post(
         self,
@@ -170,35 +163,40 @@ class Authenticator(ABC, types.AuthenticatorP):
                 data=data,
                 auth=None,  # type: ignore[arg-type]
             )
-        if resp.is_success:
-            return cijson.loads(resp.text)
-        msg = _server_message(resp)
-        raise errors.ResourceError(
-            f"POST {resp.status_code}" + (f": {msg}" if msg else ""),
-            url=url,
-            status_code=resp.status_code,
-            server_message=msg,
-        )
+        _raise_for_status(resp, url, "POST")
+        return cijson.loads(resp.text)
 
-    def _request_token(
-        self,
-        conn: types.ConnectionP,
-        data: dict[str, Any],
-        invalid_credentials_msg: str,
-    ) -> str:
-        """Discover the token endpoint and run a token grant against it.
+    def _apply_token(self, conn: types.ConnectionP, token: str | None) -> None:
+        """Send ``token`` with all further requests of the connection, None for no token."""
+        conn.session.auth = BearerAuth(token) if token else None  # type: ignore[assignment]
 
-        Shared by the password and client_credentials grants: resolves the
-        Identity Service via KBA-37505 (IdentityServiceInfo → OIDC discovery
-        → token endpoint) through :func:`docuware.oauth._discover_oidc`,
-        posts the grant, and extracts the access token. Discovery failures
-        raise :class:`errors.OAuthDiscoveryError`; a 400 response to the
-        grant is translated to ``invalid_credentials_msg``.
+
+class _GrantAuthenticator(Authenticator):
+    """Base for grants that get a new access token with permanent credentials.
+
+    There is no refresh token: after a 401/403 the same grant runs again.
+    Subclasses supply the grant's parameters.
+    """
+
+    #: Message of the AccountError if the server rejects the credentials
+    _REJECTED_MSG: ClassVar[str]
+
+    access_token: str | None = None
+
+    @abstractmethod
+    def _grant_data(self) -> dict[str, Any]:
+        """Form fields of the token request."""
+
+    def _get_access_token(self, conn: types.ConnectionP) -> str:
+        """Discover the token endpoint and run the grant against it.
+
+        Resolves the Identity Service via KBA-37505 (IdentityServiceInfo → OIDC
+        discovery → token endpoint). Discovery failures raise
+        :class:`errors.OAuthDiscoveryError`, rejected credentials
+        :class:`errors.AccountError`.
         """
-        # late import to avoid circular dependency at module load time
-        from docuware import oauth
-
-        log.debug("Requesting access token (%s grant)", data.get("grant_type"))
+        data = self._grant_data()
+        log.debug("Requesting access token (%s grant)", data["grant_type"])
         _, oidc = oauth._discover_oidc(
             conn.base_url,
             fetch_json=lambda url: self._get(conn, url),
@@ -212,18 +210,123 @@ class Authenticator(ABC, types.AuthenticatorP):
             result = self._post(conn, path, data=data)
         except errors.ResourceError as exc:
             if exc.status_code == 400:
-                raise errors.AccountError(invalid_credentials_msg) from exc
+                raise errors.AccountError(self._REJECTED_MSG) from exc
             raise
         token = result.get("access_token")
         if not token:
             raise errors.AccountError("No access token received")
         return token
 
+    def authenticate(self, conn: types.ConnectionP) -> httpx2.Client:
+        self.access_token = self._get_access_token(conn)
+        self._apply_token(conn, self.access_token)
+        return conn.session
+
+    def login(self, conn: types.ConnectionP) -> None:
+        conn.session = self.authenticate(conn)
+
+    def logoff(self, conn: types.ConnectionP) -> None:
+        if self.access_token:
+            self.access_token = None
+            self._apply_token(conn, None)
+
+
+class _RefreshTokenAuthenticator(Authenticator):
+    """Base for logins that are renewed with a refresh token.
+
+    Subclasses differ in how they get the first tokens.
+    """
+
+    client_id: str
+    client_secret: str
+    verify: bool
+    access_token: str | None
+    refresh_token: str | None
+    token_endpoint: str | None
+
+    def _verify_tls(self, conn: types.ConnectionP) -> bool:
+        """TLS setting for requests that do not run through the connection's session.
+
+        ``verify`` is not part of the credential bundle, so an authenticator rebuilt
+        from a store only knows the default. The connection has the caller's setting.
+        """
+        return self.verify and conn.verify_certificate
+
+    def _is_own_login(self, bundle: dict[str, Any]) -> bool:
+        """Whether ``bundle`` has complete tokens of this method and client."""
+        return bool(
+            bundle.get("method") == self.METHOD
+            and bundle.get("client_id") == self.client_id
+            and bundle.get("access_token")
+            and bundle.get("refresh_token"),
+        )
+
+    def authenticate(self, conn: types.ConnectionP) -> httpx2.Client:
+        """Refresh the access token and apply it to the session.
+
+        The refresh token changes too if the server rotates it. The full bundle
+        goes to ``on_token_refresh``, so that what a consumer saves is enough to
+        continue the login in the next process.
+        """
+        if not self.refresh_token or not self.token_endpoint:
+            raise errors.AccountError(
+                f"{type(self).__name__} cannot refresh: "
+                "no refresh_token or token_endpoint stored",
+            )
+        data: dict[str, Any] = {
+            "grant_type": "refresh_token",
+            "refresh_token": self.refresh_token,
+            "client_id": self.client_id,
+        }
+        if self.client_secret:
+            data["client_secret"] = self.client_secret
+        with errors.translate_transport_errors(self.token_endpoint):
+            resp = httpx2.post(
+                self.token_endpoint,
+                data=data,
+                timeout=15,
+                verify=self._verify_tls(conn),
+            )
+        try:
+            resp.raise_for_status()
+        except httpx2.HTTPStatusError as exc:
+            if exc.response.status_code == 400:
+                raise errors.AccountError(
+                    "Refresh token expired or revoked — re-authentication required",
+                ) from exc
+            raise errors.TokenRequestError(exc) from exc
+        tokens = resp.json()
+        token = tokens.get("access_token")
+        if not token:
+            raise errors.AccountError("No access token in refresh response")
+        self.access_token = token
+        if "refresh_token" in tokens:
+            self.refresh_token = tokens["refresh_token"]
+        self._apply_token(conn, token)
+        if self.on_token_refresh:
+            self.on_token_refresh(self.to_bundle())
+        return conn.session
+
+    def logoff(self, conn: types.ConnectionP) -> None:
+        self._apply_token(conn, None)
+
+    def to_bundle(self) -> dict[str, Any]:
+        bundle: dict[str, Any] = {
+            "method": self.METHOD,
+            "client_id": self.client_id,
+            "access_token": self.access_token,
+            "refresh_token": self.refresh_token,
+            "token_endpoint": self.token_endpoint,
+        }
+        if self.client_secret:
+            bundle["client_secret"] = self.client_secret
+        return bundle
+
 
 # --- Password Grant (RFC 6749 §4.3) ---------------------------------------
 
 
-class PasswordGrantAuthenticator(Authenticator):
+class PasswordGrantAuthenticator(_GrantAuthenticator):
     """RFC 6749 §4.3 — Resource Owner Password Credentials Grant.
 
     The classic "log in with username + password" flow. Persistence shape:
@@ -231,6 +334,7 @@ class PasswordGrantAuthenticator(Authenticator):
     """
 
     METHOD = "password"
+    _REJECTED_MSG = "Login failed: invalid username or password"
 
     def __init__(
         self,
@@ -241,36 +345,24 @@ class PasswordGrantAuthenticator(Authenticator):
         self.username = username
         self.password = password
         self.organization = organization
-        self.token: str | None = None
 
-    def _apply_access_token(self, conn: types.ConnectionP, token: str | None) -> None:
-        conn.session.auth = BearerAuth(token) if token else None  # type: ignore[assignment]
+    @property
+    def token(self) -> str | None:
+        """The current access token."""
+        return self.access_token
 
-    def _get_access_token(self, conn: types.ConnectionP) -> str:
-        return self._request_token(
-            conn,
-            {
-                "grant_type": "password",
-                "username": self.username,
-                "password": self.password,
-                "client_id": "docuware.platform.net.client",
-                "scope": "docuware.platform",
-            },
-            "Login failed: invalid username or password",
-        )
+    @token.setter
+    def token(self, value: str | None) -> None:
+        self.access_token = value
 
-    def authenticate(self, conn: types.ConnectionP) -> httpx2.Client:
-        self.token = self._get_access_token(conn)
-        self._apply_access_token(conn, self.token)
-        return conn.session
-
-    def login(self, conn: types.ConnectionP) -> None:
-        conn.session = self.authenticate(conn)
-
-    def logoff(self, conn: types.ConnectionP) -> None:
-        if self.token:
-            self.token = None
-            self._apply_access_token(conn, None)
+    def _grant_data(self) -> dict[str, Any]:
+        return {
+            "grant_type": "password",
+            "username": self.username,
+            "password": self.password,
+            "client_id": "docuware.platform.net.client",
+            "scope": "docuware.platform",
+        }
 
     def to_bundle(self) -> dict[str, Any]:
         bundle: dict[str, Any] = {
@@ -311,7 +403,7 @@ class OAuth2Authenticator(PasswordGrantAuthenticator):
 # --- Client Credentials (RFC 6749 §4.4) -----------------------------------
 
 
-class ClientCredentialsAuthenticator(Authenticator):
+class ClientCredentialsAuthenticator(_GrantAuthenticator):
     """RFC 6749 §4.4 — Client Credentials Grant.
 
     Service-to-service authentication: no user, no browser. The application
@@ -330,6 +422,7 @@ class ClientCredentialsAuthenticator(Authenticator):
     """
 
     METHOD = "client_credentials"
+    _REJECTED_MSG = "Client credentials login failed: invalid client_id or client_secret"
 
     def __init__(
         self,
@@ -343,32 +436,14 @@ class ClientCredentialsAuthenticator(Authenticator):
         self.client_secret = client_secret
         self.scope = scope
         self.verify = verify
-        self.access_token: str | None = None
 
-    def _get_access_token(self, conn: types.ConnectionP) -> str:
-        return self._request_token(
-            conn,
-            {
-                "grant_type": "client_credentials",
-                "client_id": self.client_id,
-                "client_secret": self.client_secret,
-                "scope": self.scope,
-            },
-            "Client credentials login failed: invalid client_id or client_secret",
-        )
-
-    def authenticate(self, conn: types.ConnectionP) -> httpx2.Client:
-        self.access_token = self._get_access_token(conn)
-        conn.session.auth = BearerAuth(self.access_token)
-        return conn.session
-
-    def login(self, conn: types.ConnectionP) -> None:
-        conn.session = self.authenticate(conn)
-
-    def logoff(self, conn: types.ConnectionP) -> None:
-        if self.access_token:
-            self.access_token = None
-            conn.session.auth = None  # type: ignore[assignment]
+    def _grant_data(self) -> dict[str, Any]:
+        return {
+            "grant_type": "client_credentials",
+            "client_id": self.client_id,
+            "client_secret": self.client_secret,
+            "scope": self.scope,
+        }
 
     def to_bundle(self) -> dict[str, Any]:
         return {
@@ -387,65 +462,10 @@ class ClientCredentialsAuthenticator(Authenticator):
         )
 
 
-def _verify_tls(
-    auth: PkceAuthenticator | TokenAuthenticator,
-    conn: types.ConnectionP,
-) -> bool:
-    """TLS setting for requests that do not run through the connection's session.
-
-    ``verify`` is not part of the credential bundle, so an authenticator rebuilt
-    from a store only knows the default. The connection has the caller's setting.
-    """
-    return auth.verify and conn.verify_certificate
-
-
-def _run_refresh_grant(
-    auth: PkceAuthenticator | TokenAuthenticator,
-    conn: types.ConnectionP,
-) -> httpx2.Client:
-    """Run the refresh_token grant shared by Pkce and Token authenticators.
-
-    Rotates ``auth.access_token`` (and ``auth.refresh_token`` if the server
-    rotates it), re-applies the bearer auth to the session, and forwards the
-    full bundle to ``on_token_refresh`` so consumers (e.g.
-    ``CredentialStore.save``) get a self-contained shape they can reload on
-    the next process start.
-    """
-    data: dict[str, Any] = {
-        "grant_type": "refresh_token",
-        "refresh_token": auth.refresh_token,
-        "client_id": auth.client_id,
-    }
-    if auth.client_secret:
-        data["client_secret"] = auth.client_secret
-    url = auth.token_endpoint or ""
-    with errors.translate_transport_errors(url):
-        resp = httpx2.post(url, data=data, timeout=15, verify=_verify_tls(auth, conn))
-    try:
-        resp.raise_for_status()
-    except httpx2.HTTPStatusError as exc:
-        if exc.response.status_code == 400:
-            raise errors.AccountError(
-                "Refresh token expired or revoked — re-authentication required",
-            ) from exc
-        raise errors.TokenRequestError(exc) from exc
-    tokens = resp.json()
-    token = tokens.get("access_token")
-    if not token:
-        raise errors.AccountError("No access token in refresh response")
-    auth.access_token = token
-    if "refresh_token" in tokens:
-        auth.refresh_token = tokens["refresh_token"]
-    auth._apply(conn)
-    if auth.on_token_refresh:
-        auth.on_token_refresh(auth.to_bundle())
-    return conn.session
-
-
 # --- Authorization Code + PKCE (RFC 6749 §4.1 + RFC 7636) -----------------
 
 
-class PkceAuthenticator(Authenticator):
+class PkceAuthenticator(_RefreshTokenAuthenticator):
     """RFC 6749 §4.1 + RFC 7636 — Authorization Code Grant with PKCE.
 
     Self-contained: starts a local callback HTTP server, opens the browser,
@@ -492,21 +512,13 @@ class PkceAuthenticator(Authenticator):
         self.token_endpoint = token_endpoint
         self.on_token_refresh = on_token_refresh
 
-    def _apply(self, conn: types.ConnectionP) -> None:
-        conn.session.auth = BearerAuth(self.access_token or "")
-
     def login(self, conn: types.ConnectionP) -> None:
-        if self.access_token and self.refresh_token:
-            self._apply(conn)
-            return
-        self._run_pkce_flow(conn)
-        self._apply(conn)
+        if not (self.access_token and self.refresh_token):
+            self._run_pkce_flow(conn)
+        self._apply_token(conn, self.access_token)
 
     def _run_pkce_flow(self, conn: types.ConnectionP) -> None:
-        # late import to avoid circular dependency at module load time
-        from docuware import oauth
-
-        verify = _verify_tls(self, conn)
+        verify = self._verify_tls(conn)
         endpoints = oauth.discover_oauth_endpoints(conn.base_url, verify=verify)
         self.token_endpoint = endpoints.token_endpoint
 
@@ -605,46 +617,19 @@ class PkceAuthenticator(Authenticator):
             self.on_token_refresh(self.to_bundle())
 
     def _resume(self, bundle: dict[str, Any]) -> bool:
-        if self.access_token or self.refresh_token:
-            return False
-        if (
-            bundle.get("method") != self.METHOD
-            or bundle.get("client_id") != self.client_id
-        ):
-            return False
-        if not (bundle.get("access_token") and bundle.get("refresh_token")):
+        if self.access_token or self.refresh_token or not self._is_own_login(bundle):
             return False
         self.access_token = bundle["access_token"]
         self.refresh_token = bundle["refresh_token"]
         self.token_endpoint = bundle.get("token_endpoint")
         return True
 
-    def authenticate(self, conn: types.ConnectionP) -> httpx2.Client:
-        """Refresh the access token via the refresh_token grant."""
-        if not self.refresh_token or not self.token_endpoint:
-            raise errors.AccountError(
-                "PkceAuthenticator cannot refresh: no refresh_token or token_endpoint stored",
-            )
-        return _run_refresh_grant(self, conn)
-
     def logoff(self, conn: types.ConnectionP) -> None:
         # DocuWare's IdentityServer has no standard revocation endpoint;
         # we discard tokens locally.
         self.access_token = None
         self.refresh_token = None
-        conn.session.auth = None  # type: ignore[assignment]
-
-    def to_bundle(self) -> dict[str, Any]:
-        bundle: dict[str, Any] = {
-            "method": self.METHOD,
-            "client_id": self.client_id,
-            "access_token": self.access_token,
-            "refresh_token": self.refresh_token,
-            "token_endpoint": self.token_endpoint,
-        }
-        if self.client_secret:
-            bundle["client_secret"] = self.client_secret
-        return bundle
+        super().logoff(conn)
 
     @classmethod
     def from_bundle(cls, bundle: dict[str, Any]) -> PkceAuthenticator:
@@ -664,7 +649,7 @@ def _token_hash(token: str | None) -> str:
     return hashlib.sha256((token or "").encode()).hexdigest()
 
 
-class TokenAuthenticator(Authenticator):
+class TokenAuthenticator(_RefreshTokenAuthenticator):
     """Bring-your-own OAuth2 tokens — no browser, no discovery.
 
     For applications that handle OAuth2 entirely outside this library (e.g.
@@ -710,16 +695,8 @@ class TokenAuthenticator(Authenticator):
         self.on_token_refresh = on_token_refresh
         self._initial_token_hash = _token_hash(refresh_token)
 
-    def _apply(self, conn: types.ConnectionP) -> None:
-        conn.session.auth = BearerAuth(self.access_token)
-
     def _resume(self, bundle: dict[str, Any]) -> bool:
-        if (
-            bundle.get("method") != self.METHOD
-            or bundle.get("client_id") != self.client_id
-        ):
-            return False
-        if not (bundle.get("access_token") and bundle.get("refresh_token")):
+        if not self._is_own_login(bundle):
             return False
         # Without this check the stored tokens of one user would win over the
         # tokens of another user that the caller passes.
@@ -735,25 +712,10 @@ class TokenAuthenticator(Authenticator):
         return True
 
     def login(self, conn: types.ConnectionP) -> None:
-        self._apply(conn)
-
-    def authenticate(self, conn: types.ConnectionP) -> httpx2.Client:
-        """Refresh the access token and re-apply it to the session."""
-        return _run_refresh_grant(self, conn)
-
-    def logoff(self, conn: types.ConnectionP) -> None:
-        conn.session.auth = None  # type: ignore[assignment]
+        self._apply_token(conn, self.access_token)
 
     def to_bundle(self) -> dict[str, Any]:
-        bundle: dict[str, Any] = {
-            "method": self.METHOD,
-            "client_id": self.client_id,
-            "access_token": self.access_token,
-            "refresh_token": self.refresh_token,
-            "token_endpoint": self.token_endpoint,
-        }
-        if self.client_secret:
-            bundle["client_secret"] = self.client_secret
+        bundle = super().to_bundle()
         if self._initial_token_hash != _token_hash(self.refresh_token):
             bundle["initial_token_hash"] = self._initial_token_hash
         return bundle
