@@ -1,7 +1,9 @@
+import json
 import unittest
+from decimal import Decimal
 
 from docuware.errors import InternalError
-from docuware.structs import Endpoints, ResourcePattern
+from docuware.structs import Endpoints, ResourcePattern, python_to_dw_field
 
 
 class StructTests(unittest.TestCase):
@@ -58,6 +60,21 @@ class StructTests(unittest.TestCase):
         self.assertEqual(ep["linkModelOvErViEw"], self.ENDPOINT_TEST_DATA["Links"][3]["href"])
         self.assertEqual(ep.get("nothingHere", "ABC"), "ABC")
         self.assertRaises(KeyError, ep.__getitem__, "nothingHere")
+
+    def test_python_to_dw_field_decimal(self):
+        for value, expected in [("100.50", "100.50"), ("1E+2", "100"), ("-0.1", "-0.1")]:
+            self.assertEqual(python_to_dw_field(Decimal(value)), ("Decimal", expected))
+
+    def test_python_to_dw_field_keywords(self):
+        for value in (["a", "b"], ("a", "b")):
+            type_name, item = python_to_dw_field(value)
+            self.assertEqual(type_name, "Keywords")
+            # the order of the keys matters to the server
+            self.assertEqual(
+                json.dumps(item),
+                '{"$type": "DocumentIndexFieldKeywords", "Keyword": ["a", "b"]}',
+            )
+        self.assertEqual(python_to_dw_field([])[1]["Keyword"], [])
 
 
 if __name__ == "__main__":

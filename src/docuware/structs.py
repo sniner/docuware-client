@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 from typing import (
     Any,
     Dict,
@@ -89,7 +90,8 @@ def python_to_dw_field(value: Any) -> Tuple[str, Any]:
     """Map a Python value to a DocuWare field type name and serialized value.
 
     Returns a tuple of (type_name, serialized_value) where type_name is the
-    DocuWare field type string (e.g. "String", "Int", "Bool", "Decimal", "DateTime")
+    DocuWare field type string (e.g. "String", "Int", "Bool", "Decimal", "DateTime",
+    "Keywords" for a list or tuple)
     and serialized_value is the value ready for JSON serialization.
     Note: bool must be checked before int since bool is a subclass of int.
     """
@@ -99,6 +101,14 @@ def python_to_dw_field(value: Any) -> Tuple[str, Any]:
         return "Int", value
     if isinstance(value, float):
         return "Decimal", value
+    if isinstance(value, Decimal):
+        # As a string, a float could change the amount; "f" avoids forms like 1E+2
+        return "Decimal", format(value, "f")
+    if isinstance(value, (list, tuple)):
+        # $type has to be the first key. Otherwise the server stores the JSON text
+        # of the whole object as a single keyword.
+        keywords = [str(v) for v in value]
+        return "Keywords", {"$type": "DocumentIndexFieldKeywords", "Keyword": keywords}
     if hasattr(value, "isoformat"):  # datetime or date
         return "DateTime", value.isoformat()
     return "String", value
