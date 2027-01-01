@@ -12,29 +12,13 @@ from docuware import auth, conn, errors, oauth, organization, persistence, struc
 log = logging.getLogger(__name__)
 
 
-_METHOD_REGISTRY: dict[str, type[auth.Authenticator]] = {
-    "password": auth.PasswordGrantAuthenticator,
-    "client_credentials": auth.ClientCredentialsAuthenticator,
-    "pkce": auth.PkceAuthenticator,
-    "token": auth.TokenAuthenticator,
-}
-
-
-def _authenticator_from_bundle(bundle: dict[str, Any]) -> auth.Authenticator:
-    method = bundle.get("method", "password")
-    cls = _METHOD_REGISTRY.get(method)
-    if cls is None:
-        raise errors.AccountError(f"Unknown auth method in credential bundle: {method!r}")
-    return cls.from_bundle(bundle)
-
-
 def _save_bundle(
-    store: persistence.CredentialStore | None,
+    store: persistence.CredentialStore,
     bundle: dict[str, Any],
-    existing: dict[str, Any] | None,
+    existing: dict[str, Any],
 ) -> None:
     """Save bundle to store iff it differs from existing. OSError → warning."""
-    if store is None or existing == bundle:
+    if existing == bundle:
         return
     try:
         store.save(bundle)
@@ -155,6 +139,29 @@ class DocuwareClient(types.DocuwareClientP):
         self.close()
 
 
+def _default_authenticator(
+    stored: dict[str, Any],
+    username: str | None,
+    password: str | None,
+    organization: str | None,
+) -> auth.Authenticator:
+    """Choose the login for :func:`connect` if the caller passes no authenticator.
+
+    That is the stored one, unless the caller passes a user name or password:
+    connecting as the stored user instead would go unnoticed.
+    """
+    stored_method = stored.get("method") or "password"
+    if stored_method != "password" and not (username or password):
+        return auth.authenticator_from_bundle(stored)
+    return auth.PasswordGrantAuthenticator(
+        username=username or os.environ.get("DW_USERNAME") or stored.get("username"),
+        password=password or os.environ.get("DW_PASSWORD") or stored.get("password"),
+        organization=(
+            organization or os.environ.get("DW_ORG") or stored.get("organization")
+        ),
+    )
+
+
 def connect(
     url: str | None = None,
     username: str | None = None,
@@ -208,106 +215,47 @@ def connect(
     if credentials_file is not None:
         credential_store = persistence.JsonFileCredentialStore(credentials_file)
 
-    file_creds = credential_store.load() if credential_store is not None else None
-    org = organization or os.environ.get("DW_ORG")
-
-    # --- Path 1: explicit authenticator ---
-    if authenticator is not None:
-        resolved_url = url or os.environ.get("DW_URL") or (file_creds or {}).get("url")
-        if not resolved_url:
-            raise errors.AccountError(
-                "URL is required (arg, env DW_URL, or credential_store containing 'url')",
-            )
-        resumed = (
-            file_creds is not None
-            and _same_server(file_creds.get("url"), resolved_url)
-            and authenticator._resume(file_creds)
-        )
-        retry = resumed and authenticator._CAN_LOG_IN_AGAIN
-        if credential_store is not None:
-            authenticator.add_store(credential_store, url=resolved_url)
-        client = DocuwareClient(
-            resolved_url,
-            verify_certificate=verify_certificate,
-            timeout=timeout,
-            authenticator=authenticator,
-        )
-        try:
-            client.login(organization=org)
-            if retry:
-                # DocuWare serves the platform root to anyone, so login() succeeds
-                # with expired tokens as well. The organizations need a valid one.
-                client.conn.get(client.endpoints["organizations"])
-        except errors.AccountError:
-            if not retry:
-                raise
-            log.info("Stored tokens were rejected, starting a new login")
-            client.logoff()
-            client.login(organization=org)
-        if credential_store is not None:
-            _save_bundle(
-                credential_store,
-                {**authenticator.to_bundle(), "url": resolved_url},
-                file_creds,
-            )
-        return client
-
-    # --- Path 2: rebuild non-password authenticator from store ---
-    # Explicit credentials win: connecting as the stored user instead would go unnoticed.
-    stored_method = (file_creds or {}).get("method") or "password"
-    if file_creds and stored_method != "password" and not (username or password):
-        rebuilt = _authenticator_from_bundle(file_creds)
-        resolved_url = url or os.environ.get("DW_URL") or file_creds.get("url")
-        if not resolved_url:
-            raise errors.AccountError(
-                "URL is required (arg, env DW_URL, or 'url' in store)",
-            )
-        assert credential_store is not None  # narrowed by `file_creds` truthiness
-        rebuilt.add_store(credential_store, url=resolved_url)
-        client = DocuwareClient(
-            resolved_url,
-            verify_certificate=verify_certificate,
-            timeout=timeout,
-            authenticator=rebuilt,
-        ).login(organization=org)
-        _save_bundle(
-            credential_store,
-            {**rebuilt.to_bundle(), "url": resolved_url},
-            file_creds,
-        )
-        return client
-
-    # --- Path 3: legacy password flow (Arg > Env > Store) ---
-    resolved_url = url or os.environ.get("DW_URL") or (file_creds or {}).get("url")
-    user = username or os.environ.get("DW_USERNAME") or (file_creds or {}).get("username")
-    passwd = (
-        password or os.environ.get("DW_PASSWORD") or (file_creds or {}).get("password")
-    )
-    org = org or (file_creds or {}).get("organization")
-
+    stored = (credential_store.load() if credential_store is not None else None) or {}
+    resolved_url = url or os.environ.get("DW_URL") or stored.get("url")
     if not resolved_url:
         raise errors.AccountError(
-            "URL is required (arg, env DW_URL, or .credentials file)",
+            "URL is required (arg, env DW_URL, or 'url' in the credential store)",
         )
+
+    may_retry = False
+    if authenticator is None:
+        authenticator = _default_authenticator(stored, username, password, organization)
+    elif _same_server(stored.get("url"), resolved_url) and authenticator._resume(stored):
+        may_retry = authenticator._CAN_LOG_IN_AGAIN
+    if credential_store is not None:
+        authenticator.add_store(credential_store, url=resolved_url)
 
     client = DocuwareClient(
         resolved_url,
         verify_certificate=verify_certificate,
         timeout=timeout,
+        authenticator=authenticator,
     )
-    client.login(username=user, password=passwd, organization=org)
+    org = organization or os.environ.get("DW_ORG")
+    try:
+        client.login(organization=org)
+        if may_retry:
+            # DocuWare serves the platform root to anyone, so login() succeeds
+            # with expired tokens as well. The organizations need a valid one.
+            client.conn.get(client.endpoints["organizations"])
+    except errors.AccountError:
+        if not may_retry:
+            raise
+        log.info("Stored tokens were rejected, starting a new login")
+        client.logoff()
+        client.login(organization=org)
 
-    if credential_store is not None and user and passwd:
-        new_bundle: dict[str, Any] = {
-            "method": "password",
-            "url": resolved_url,
-            "username": user,
-            "password": passwd,
-        }
-        if org:
-            new_bundle["organization"] = org
-        _save_bundle(credential_store, new_bundle, file_creds)
-
+    if credential_store is not None:
+        _save_bundle(
+            credential_store,
+            {**authenticator.to_bundle(), "url": resolved_url},
+            stored,
+        )
     return client
 
 
