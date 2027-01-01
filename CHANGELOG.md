@@ -36,6 +36,8 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 - **`Dialog`, `SearchField`, `SearchResult`, `SearchResultItem`, `FieldValue`, `Users` and
   `Groups`** can be imported from ``docuware``, for use in annotations
 - **`User.activate()` and `User.deactivate()`**
+- **`MissingLinkError`**: the server does not offer a function, or the client is not logged in.
+  Previously this was a ``KeyError`` with nothing but a name. It still is a ``KeyError`` as well
 - **`RenewalNotPossibleError`**, an ``AccountError``: the access token was rejected and there is no
   refresh token to get a new one with
 
