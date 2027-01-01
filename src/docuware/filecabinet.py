@@ -1,28 +1,32 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Literal, overload
+from typing import TYPE_CHECKING, Any, Literal, overload
 
-from docuware import dialogs, document, structs, types
+from docuware import document, structs
+from docuware.dialogs import Dialog, SearchDialog
+
+if TYPE_CHECKING:
+    from docuware.organization import Organization
 
 log = logging.getLogger(__name__)
 
 
 class FileCabinet:
-    def __init__(self, config: dict, organization: types.OrganizationP):
+    def __init__(self, config: dict, organization: Organization):
         self.organization = organization
-        self.name = config.get("Name", "")
-        self.id = config.get("Id", "")
+        self.name: str = config.get("Name", "")
+        self.id: str = config.get("Id", "")
         self.is_basket: bool = bool(config.get("IsBasket", False))
         self.endpoints = structs.Endpoints(config)
-        self._dialogs: list[types.DialogP] | None = None
+        self._dialogs: list[Dialog] | None = None
 
     @property
-    def dialogs(self) -> list[types.DialogP]:
+    def dialogs(self) -> list[Dialog]:
         if self._dialogs is None:
             result = self.organization.client.conn.get_json(self.endpoints["dialogs"])
             self._dialogs = [
-                dialogs.Dialog.from_config(dlg, self)
+                Dialog.from_config(dlg, self)
                 for dlg in result.get("Dialog", [])
                 # Only DialogInfo entries are user-facing dialogs. IDs containing "_"
                 # are mobile-specific or internal system copies; skip them.
@@ -31,7 +35,7 @@ class FileCabinet:
         return self._dialogs or []
 
     @overload
-    def dialog(self, key: str, *, required: Literal[True]) -> types.DialogP: ...
+    def dialog(self, key: str, *, required: Literal[True]) -> Dialog: ...
 
     @overload
     def dialog(
@@ -39,9 +43,9 @@ class FileCabinet:
         key: str,
         *,
         required: Literal[False] = False,
-    ) -> types.DialogP | None: ...
+    ) -> Dialog | None: ...
 
-    def dialog(self, key: str, *, required: bool = False) -> types.DialogP | None:
+    def dialog(self, key: str, *, required: bool = False) -> Dialog | None:
         return structs.first_item_by_id_or_name(self.dialogs, key, required=required)
 
     @overload
@@ -50,7 +54,7 @@ class FileCabinet:
         key: str | None = None,
         *,
         required: Literal[True],
-    ) -> types.SearchDialogP: ...
+    ) -> SearchDialog: ...
 
     @overload
     def search_dialog(
@@ -58,17 +62,15 @@ class FileCabinet:
         key: str | None = None,
         *,
         required: Literal[False] = False,
-    ) -> types.SearchDialogP | None: ...
+    ) -> SearchDialog | None: ...
 
     def search_dialog(
         self,
         key: str | None = None,
         *,
         required: bool = False,
-    ) -> types.SearchDialogP | None:
-        search_dlgs = [
-            dlg for dlg in self.dialogs if isinstance(dlg, dialogs.SearchDialog)
-        ]
+    ) -> SearchDialog | None:
+        search_dlgs = [dlg for dlg in self.dialogs if isinstance(dlg, SearchDialog)]
         if key:
             return structs.first_item_by_id_or_name(search_dlgs, key, required=required)
         # Prefer the dialog marked IsDefault; fall back to the first available one

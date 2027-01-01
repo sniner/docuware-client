@@ -3,14 +3,14 @@ from __future__ import annotations
 import unittest
 from unittest.mock import MagicMock
 
+from docuware.organization import Organization
 from docuware.tasks import MyTasks
-from docuware.types import OrganizationP
 
 _TASKS_ENDPOINT = {"Links": [{"rel": "myTasks", "href": "/DocuWare/Platform/MyTasks"}]}
 
 
 def _make_tasks(task_list, count=None, timestamp="/Date(1705276800000)/"):
-    mock_org = MagicMock(spec=OrganizationP)
+    mock_org = MagicMock(spec=Organization)
     mock_client = MagicMock()
     mock_conn = MagicMock()
     mock_org.client = mock_client

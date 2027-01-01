@@ -3,20 +3,24 @@ from __future__ import annotations
 import logging
 import mimetypes
 import pathlib
-from typing import IO, Any
+from typing import IO, TYPE_CHECKING, Any
 
-from docuware import cijson, errors, fields, structs, textshot, types, utils
+from docuware import cijson, errors, fields, structs, textshot, utils
+
+if TYPE_CHECKING:
+    from docuware.client import DocuwareClient
+    from docuware.filecabinet import FileCabinet
 
 log = logging.getLogger(__name__)
 
 
 class Document:
-    def __init__(self, config: dict, file_cabinet: types.FileCabinetP):
+    def __init__(self, config: dict, file_cabinet: FileCabinet):
         self.file_cabinet = file_cabinet
-        self.id = config.get("Id")
-        self.title = config.get("Title")
-        self.content_type = config.get("ContentType")
-        self.size = config.get("FileSize", 0)
+        self.id: int = config.get("Id", -1)  # default of the XSD
+        self.title: str | None = config.get("Title")
+        self.content_type: str | None = config.get("ContentType")
+        self.size: int = config.get("FileSize", 0)
         self.modified = utils.datetime_from_string(config.get("LastModified"))
         self.created = utils.datetime_from_string(config.get("CreatedAt"))
         self.endpoints = structs.Endpoints(config)
@@ -34,7 +38,7 @@ class Document:
             raise errors.DataError(f"Document {self.id!r} has already been deleted")
 
     @property
-    def client(self) -> types.DocuwareClientP:
+    def client(self) -> DocuwareClient:
         return self.file_cabinet.organization.client
 
     def field(
@@ -46,7 +50,7 @@ class Document:
 
     @staticmethod
     def _download(
-        client: types.DocuwareClientP,
+        client: DocuwareClient,
         endpoint: str,
         keep_annotations: bool = True,
     ) -> tuple[bytes, str, str]:
@@ -182,17 +186,17 @@ class Document:
 class DocumentAttachment:
     def __init__(self, config: dict, document: Document):
         self.document = document
-        self.content_type = config.get("ContentType")
-        self.filename = config.get("OriginalFileName")
-        self.id = config.get("Id")
-        self.size = config.get("FileSize", 0)
-        self.pages = config.get("PageCount", 0)
+        self.content_type: str | None = config.get("ContentType")
+        self.filename: str | None = config.get("OriginalFileName")
+        self.id: str = config.get("Id", "")
+        self.size: int = config.get("FileSize", 0)
+        self.pages: int = config.get("PageCount", -1)  # -1: unknown, see the XSD
         self.modified = utils.datetime_from_string(config.get("ContentModified"))
-        self.has_annotations = config.get("HasTextAnnotation")
+        self.has_annotations: bool = config.get("HasTextAnnotation", False)
         self.endpoints = structs.Endpoints(config)
 
     @property
-    def client(self) -> types.DocuwareClientP:
+    def client(self) -> DocuwareClient:
         return self.document.client
 
     def _fetch_endpoints(self, required: str = "fileDownload") -> None:
@@ -231,10 +235,7 @@ class DocumentAttachment:
                 f"Attachment {self.id!r} has no self endpoint, cannot delete",
             )
         self.client.conn.delete(self.endpoints["self"])
-        if (
-            isinstance(self.document.attachments, list)
-            and self in self.document.attachments
-        ):
+        if self in self.document.attachments:
             self.document.attachments.remove(self)
 
     def __str__(self) -> str:

@@ -4,8 +4,7 @@ import sys
 from datetime import date, datetime
 
 import docuware
-from docuware import JsonFileCredentialStore, connect
-from docuware.types import SearchDialogP
+from docuware import JsonFileCredentialStore, SearchDialog, connect
 
 # Setup logging to see what's happening
 logging.basicConfig(level=logging.INFO, stream=sys.stderr)
@@ -21,7 +20,7 @@ def _json_default(obj):
     raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
 
 
-def demo_search(dlg: SearchDialogP, query, **kwargs):
+def demo_search(dlg: SearchDialog, query, **kwargs):
     print(f"\n--- Searching: {json.dumps(query, default=_json_default)} ---")
 
     try:

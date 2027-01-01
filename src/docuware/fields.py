@@ -16,12 +16,12 @@ class FieldValue:
     )
 
     def __init__(self, config: FieldValueConfigT):
-        self.name = str(config.get("FieldLabel") or "")
-        self.id = str(config.get("FieldName") or "")
-        self.content_type = config.get("ItemElementName")
-        self.read_only = config.get("ReadOnly", True)
-        self.internal = config.get("SystemField", False)
-        self.value = config.get("Item")
+        self.name: str = str(config.get("FieldLabel") or "")
+        self.id: str = str(config.get("FieldName") or "")
+        self.content_type: str | None = config.get("ItemElementName")
+        self.read_only: bool = config.get("ReadOnly", True)
+        self.internal: bool = config.get("SystemField", False)
+        self.value: Any = config.get("Item")
 
     @staticmethod
     def from_config(config: FieldValueConfigT) -> FieldValue:

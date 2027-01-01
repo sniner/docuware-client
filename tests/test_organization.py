@@ -5,8 +5,8 @@ from unittest.mock import MagicMock
 import pytest
 
 from docuware import users as users_module
+from docuware.client import DocuwareClient
 from docuware.organization import Organization
-from docuware.types import DocuwareClientP
 
 _ORG_CONFIG = {
     "Name": "Test Org",
@@ -33,7 +33,7 @@ _FC_RESPONSE = {
 
 
 def _make_org(side_effects=None, return_value=None):
-    mock_client = MagicMock(spec=DocuwareClientP)
+    mock_client = MagicMock(spec=DocuwareClient)
     mock_conn = MagicMock()
     mock_client.conn = mock_conn
     if side_effects is not None:

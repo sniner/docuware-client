@@ -8,7 +8,7 @@ import sys
 from typing import Any
 
 import docuware
-from docuware import types, utils
+from docuware import utils
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -359,8 +359,7 @@ def get_file_cabinet(dw: docuware.Client, name: str) -> docuware.FileCabinet | N
     for org in dw.organizations:
         for fc in org.all_cabinets:
             if utils.name_key(fc.name) == name:
-                # TODO: We need to return concrete FileCabinet or verify it is one
-                return fc  # type: ignore
+                return fc
     return None
 
 
@@ -448,31 +447,31 @@ def detach_cmd(dw: docuware.Client, args: argparse.Namespace) -> int | None:
 
 
 def list_cmd(dw: docuware.Client, args: argparse.Namespace) -> int | None:
-    def show_field(fld: types.SearchFieldP) -> None:
+    def show_field(fld: docuware.SearchField) -> None:
         print(indent(3), fld)
         if args.field and utils.name_key(fld.name) == args.field:
             for choice in fld.values():
                 print(indent(4), choice)
 
-    def show_searchdialog(dlg: types.SearchDialogP) -> None:
+    def show_searchdialog(dlg: docuware.SearchDialog) -> None:
         print(indent(2), dlg)
         for fld in sorted(dlg.fields.values(), key=lambda f: f.name):
             show_field(fld)
 
-    def show_dialog(dlg: types.DialogP) -> None:
+    def show_dialog(dlg: docuware.Dialog) -> None:
         if args.dialog is None or utils.name_key(dlg.name) == args.dialog:
             if isinstance(dlg, docuware.SearchDialog):
-                show_searchdialog(dlg)  # type: ignore
+                show_searchdialog(dlg)
             else:
                 print(indent(2), dlg)
 
-    def show_filecabinet(fc: types.FileCabinetP) -> None:
+    def show_filecabinet(fc: docuware.FileCabinet) -> None:
         if args.file_cabinet is None or utils.name_key(fc.name) == args.file_cabinet:
             print(indent(1), fc)
             for dlg in fc.dialogs:
                 show_dialog(dlg)
 
-    def show_org(org: types.OrganizationP) -> None:
+    def show_org(org: docuware.Organization) -> None:
         print(org)
         for fc in org.all_cabinets:
             show_filecabinet(fc)

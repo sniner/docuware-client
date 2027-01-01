@@ -8,12 +8,16 @@ from docuware.auth import (
 )
 from docuware.client import DocuwareClient, connect, connect_with_tokens
 from docuware.dialogs import (
+    Dialog,
     InfoDialog,
     Operation,
     QuoteMode,
     ResultListDialog,
     ResultTree,
     SearchDialog,
+    SearchField,
+    SearchResult,
+    SearchResultItem,
     StoreDialog,
     TaskListDialog,
 )
@@ -32,6 +36,7 @@ from docuware.errors import (
     TokenRequestError,
     UserOrGroupError,
 )
+from docuware.fields import FieldValue
 from docuware.filecabinet import Basket, FileCabinet
 from docuware.oauth import (
     DW_OAUTH_SCOPES,
@@ -45,10 +50,7 @@ from docuware.oauth import (
 from docuware.organization import Organization
 from docuware.persistence import CredentialStore, JsonFileCredentialStore, TokenStore
 from docuware.textshot import TableZone, TextLine, TextPage, TextShot, TextZone, Word
-from docuware.users import (
-    Group,
-    User,
-)
+from docuware.users import Group, Groups, User, Users
 from docuware.utils import (
     atomic_json_write,
     default_credentials_file,
@@ -71,12 +73,15 @@ __all__ = [
     "ConnectionFailedError",
     "CredentialStore",
     "DataError",
+    "Dialog",
     "Document",
     "DocumentAttachment",
     "DocuwareClient",
     "DocuwareClientException",
+    "FieldValue",
     "FileCabinet",
     "Group",
+    "Groups",
     "InfoDialog",
     "InternalError",
     "JsonFileCredentialStore",
@@ -94,6 +99,9 @@ __all__ = [
     "ResultTree",
     "SearchConditionError",
     "SearchDialog",
+    "SearchField",
+    "SearchResult",
+    "SearchResultItem",
     "StoreDialog",
     "TableZone",
     "TaskListDialog",
@@ -106,6 +114,7 @@ __all__ = [
     "TokenStore",
     "User",
     "UserOrGroupError",
+    "Users",
     "Word",
     "atomic_json_write",
     "build_authorization_url",

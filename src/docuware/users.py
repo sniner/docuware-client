@@ -3,11 +3,14 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Generator
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx2
 
-from . import errors, structs, types, utils
+from docuware import errors, structs, utils
+
+if TYPE_CHECKING:
+    from docuware.organization import Organization
 
 log = logging.getLogger(__name__)
 
@@ -25,9 +28,9 @@ class User:
         self.salutation: str | None = salutation
         self.email: str | None = email
         self.db_name: str | None = db_name
-        self.organization: types.OrganizationP | None = None
+        self.organization: Organization | None = None
         self.id: str = ""
-        self.endpoints: types.EndpointsP | None = None
+        self.endpoints: structs.Endpoints | None = None
         self._first_name: str | None = first_name
         self._last_name: str | None = last_name
         self._full_name: str | None = None
@@ -96,7 +99,7 @@ class User:
         return n[0:8].upper()
 
     @staticmethod
-    def from_response(response: dict, organization: types.OrganizationP) -> User:
+    def from_response(response: dict, organization: Organization) -> User:
         u = User(
             salutation=response.get("Salutation"),
             email=response.get("EMail"),
@@ -153,10 +156,10 @@ class User:
             else:
                 self._active = state
 
-    def add_to_group(self, group: types.GroupP) -> bool:
+    def add_to_group(self, group: Group) -> bool:
         return group.add_user(self)
 
-    def remove_from_group(self, group: types.GroupP) -> bool:
+    def remove_from_group(self, group: Group) -> bool:
         return group.remove_user(self)
 
     def __str__(self) -> str:
@@ -166,31 +169,31 @@ class User:
         return f"{self.__class__.__name__}(name='{self.name}', id='{self.id}')"
 
 
-class Users(types.UsersP):
-    def __init__(self, organization: types.OrganizationP):
+class Users:
+    def __init__(self, organization: Organization):
         self.organization = organization
 
-    def __iter__(self) -> Generator[types.UserP, None, None]:
+    def __iter__(self) -> Generator[User, None, None]:
         result = self.organization.conn.get_json(self.organization.endpoints["users"])
         return (
             User.from_response(user, self.organization) for user in result.get("User", [])
         )
 
-    def __getitem__(self, key: str) -> types.UserP:
+    def __getitem__(self, key: str) -> User:
         return structs.first_item_by_id_or_name(self, key, required=True)
 
     def get(
         self,
         key: str,
-        default: types.UserP | None = None,
-    ) -> types.UserP | None:
+        default: User | None = None,
+    ) -> User | None:
         return structs.first_item_by_id_or_name(self, key, default=default)
 
     def add(
         self,
-        user: types.UserP,
+        user: User,
         password: str | None = None,
-    ) -> types.UserP | None:
+    ) -> User | None:
         headers = {
             "Content-Type": "application/vnd.docuware.platform.createorganizationuser+json",
         }
@@ -209,7 +212,7 @@ class Users(types.UsersP):
         # The API response does not reliably return the created user object,
         # so we search the updated user list by DBName to return the new user.
         for item in self:
-            if getattr(item, "db_name", None) == body.get("DBName"):
+            if item.db_name == body.get("DBName"):
                 return item
         return None
 
@@ -218,11 +221,11 @@ class Group:
     def __init__(self, name: str):
         self.name = name
         self.id: str = ""
-        self.organization: types.OrganizationP | None = None
-        self.endpoints: types.EndpointsP | None = None
+        self.organization: Organization | None = None
+        self.endpoints: structs.Endpoints | None = None
 
     @staticmethod
-    def from_response(response: dict, organization: types.OrganizationP) -> Group:
+    def from_response(response: dict, organization: Organization) -> Group:
         g = Group(name=response.get("Name") or "")
         g.id = str(response.get("Id") or "")
         g.endpoints = structs.Endpoints(response)
@@ -236,7 +239,7 @@ class Group:
         result = self.organization.client.conn.get_json(self.endpoints["users"])
         return (User.from_response(u, self.organization) for u in result.get("User", []))
 
-    def _set_user_membership(self, user: types.UserP, include: bool) -> bool:
+    def _set_user_membership(self, user: User, include: bool) -> bool:
         if not self.id:
             raise errors.UserOrGroupError("Not a registered group")
         if not self.organization:
@@ -262,10 +265,10 @@ class Group:
             return False
         return True
 
-    def add_user(self, user: types.UserP) -> bool:
+    def add_user(self, user: User) -> bool:
         return self._set_user_membership(user, include=True)
 
-    def remove_user(self, user: types.UserP) -> bool:
+    def remove_user(self, user: User) -> bool:
         return self._set_user_membership(user, include=False)
 
     def __str__(self) -> str:
@@ -276,10 +279,10 @@ class Group:
 
 
 class Groups:
-    def __init__(self, organization: types.OrganizationP):
+    def __init__(self, organization: Organization):
         self.organization = organization
 
-    def __iter__(self) -> Generator[types.GroupP, None, None]:
+    def __iter__(self) -> Generator[Group, None, None]:
         result = self.organization.client.conn.get_json(
             self.organization.endpoints["groups"],
         )
@@ -288,12 +291,12 @@ class Groups:
             for group in result.get("Item", [])
         )
 
-    def __getitem__(self, key: str) -> types.GroupP:
+    def __getitem__(self, key: str) -> Group:
         return structs.first_item_by_id_or_name(self, key, required=True)
 
     def get(
         self,
         key: str,
-        default: types.GroupP | None = None,
-    ) -> types.GroupP | None:
+        default: Group | None = None,
+    ) -> Group | None:
         return structs.first_item_by_id_or_name(self, key, default=default)

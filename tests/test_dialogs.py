@@ -11,7 +11,7 @@ from docuware.dialogs import (
     TaskListDialog,
 )
 from docuware.filecabinet import FileCabinet
-from docuware.types import OrganizationP
+from docuware.organization import Organization
 
 
 def _make_fc(dialogs_response):
@@ -20,7 +20,7 @@ def _make_fc(dialogs_response):
     mock_client.conn = mock_conn
     mock_conn.get_json.return_value = dialogs_response
 
-    mock_org = MagicMock(spec=OrganizationP)
+    mock_org = MagicMock(spec=Organization)
     mock_org.client = mock_client
 
     fc = FileCabinet(
@@ -47,7 +47,7 @@ def _dialog_info(id_, type_, is_default=False):
 
 class TestFromConfig(unittest.TestCase):
     def _fc(self):
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_org.client = MagicMock()
         return FileCabinet({"Id": "fc1", "Links": []}, mock_org)
 
@@ -150,7 +150,7 @@ class TestUnderscoreIdFilter(unittest.TestCase):
 
 class TestDisplayNameFallback(unittest.TestCase):
     def test_display_name_used_when_present(self):
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_org.client = MagicMock()
         fc = FileCabinet({"Id": "fc1", "Links": []}, mock_org)
         dlg = Dialog.from_config(
@@ -166,7 +166,7 @@ class TestDisplayNameFallback(unittest.TestCase):
         self.assertEqual(dlg.name, "My Search")
 
     def test_id_used_as_fallback_when_no_display_name(self):
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_org.client = MagicMock()
         fc = FileCabinet({"Id": "fc1", "Links": []}, mock_org)
         dlg = Dialog.from_config(
@@ -176,7 +176,7 @@ class TestDisplayNameFallback(unittest.TestCase):
         self.assertEqual(dlg.name, "d1")
 
     def test_empty_display_name_falls_back_to_id(self):
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_org.client = MagicMock()
         fc = FileCabinet({"Id": "fc1", "Links": []}, mock_org)
         dlg = Dialog.from_config(
@@ -199,7 +199,7 @@ class TestAssociatedDialog(unittest.TestCase):
         mock_client.conn = mock_conn
         mock_conn.get_json.return_value = {"Dialog": dialog_list}
 
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_org.client = mock_client
 
         return FileCabinet(
@@ -212,7 +212,7 @@ class TestAssociatedDialog(unittest.TestCase):
         )
 
     def test_associated_dialog_id_stored(self):
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_org.client = MagicMock()
         fc = FileCabinet({"Id": "fc1", "Links": []}, mock_org)
         dlg = Dialog.from_config(
@@ -228,7 +228,7 @@ class TestAssociatedDialog(unittest.TestCase):
         self.assertEqual(dlg.associated_dialog_id, "ResultsB")
 
     def test_associated_dialog_none_when_empty(self):
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_org.client = MagicMock()
         fc = FileCabinet({"Id": "fc1", "Links": []}, mock_org)
         dlg = Dialog.from_config(_dialog_info("SearchA", "Search"), fc)
@@ -263,7 +263,7 @@ class TestAssociatedDialog(unittest.TestCase):
 
 class TestStoreDialogFields(unittest.TestCase):
     def test_store_dialog_fields_loaded(self):
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_client = MagicMock()
         mock_conn = MagicMock()
         mock_client.conn = mock_conn
@@ -296,7 +296,7 @@ class TestStoreDialogFields(unittest.TestCase):
         self.assertEqual(fields["COMPANY"].name, "Company")
 
     def test_store_dialog_fields_cached(self):
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_client = MagicMock()
         mock_conn = MagicMock()
         mock_client.conn = mock_conn

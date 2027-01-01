@@ -21,12 +21,34 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
   company CA works without ``verify_certificate=False`` if the system trusts that CA. Minimal
   container images need the system's CA certificates installed (package ``ca-certificates``).
   ``SSL_CERT_FILE`` and ``SSL_CERT_DIR`` are still used if set
+- **Type annotations** name the real classes. The protocols in ``docuware.types`` are removed,
+  except ``AuthenticatorP`` and ``ConnectionP``. This only affects code that imports them: drop
+  the ``P`` and import the class from ``docuware``, for example ``docuware.SearchDialog`` instead
+  of ``docuware.types.SearchDialogP``. ``EndpointsP`` is now ``docuware.structs.Endpoints``
+
+### Added
+
+- **`Dialog`, `SearchField`, `SearchResult`, `SearchResultItem`, `FieldValue`, `Users` and
+  `Groups`** can be imported from ``docuware``, for use in annotations
 
 ### Changed
 
 - **`TokenAuthenticator`** without a refresh token or token endpoint: an expired access token
   raises ``AccountError`` saying what is missing. Previously the error was about the
   connection or the refresh token
+- **`SearchDialog.search()`** accepts any sequence or mapping as conditions, not only ``list``,
+  ``tuple`` and ``dict``
+
+### Fixed
+
+- **Type checkers** no longer report errors for documented calls such as
+  ``item.document.delete()``, ``attachment.text()`` or a search with dates
+- **`Document.id`** is annotated as ``int``, as in the XSD of the platform. The annotation was
+  ``str``
+- **`DocumentAttachment`**: the annotations no longer promise a ``name``, which never existed.
+  The name of the file is ``filename``
+- **`organization()`, `file_cabinet()`, `dialog()` and similar** with ``required=True`` are
+  annotated as never returning ``None``
 
 ## [0.9.1] - 2027-01-01
 

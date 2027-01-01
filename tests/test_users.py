@@ -2,8 +2,8 @@ import unittest
 from unittest.mock import MagicMock
 
 from docuware import errors, users
+from docuware.organization import Organization
 from docuware.structs import Endpoints
-from docuware.types import OrganizationP
 
 
 class UserAndGroupTests(unittest.TestCase):
@@ -60,7 +60,7 @@ def _make_org(get_json_return=None, get_json_side_effect=None):
         mock_conn.get_json.side_effect = get_json_side_effect
     elif get_json_return is not None:
         mock_conn.get_json.return_value = get_json_return
-    mock_org = MagicMock(spec=OrganizationP)
+    mock_org = MagicMock(spec=Organization)
     mock_org.client = mock_client
     mock_org.conn = mock_conn
     mock_org.endpoints = Endpoints(
@@ -79,7 +79,7 @@ def _make_org(get_json_return=None, get_json_side_effect=None):
 
 
 def _make_user(org=None, active=False):
-    mock_org = org or MagicMock(spec=OrganizationP)
+    mock_org = org or MagicMock(spec=Organization)
     u = users.User.from_response(
         {
             "Id": "42",
@@ -131,7 +131,7 @@ class TestUserMakeDbName(unittest.TestCase):
 
 class TestUserFromResponse(unittest.TestCase):
     def test_from_response_sets_all_fields(self):
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         u = _make_user(org=mock_org)
         self.assertEqual(u.id, "42")
         self.assertEqual(u.db_name, "DOEJOHN")
@@ -300,7 +300,7 @@ class TestUsers(unittest.TestCase):
 
 class TestGroup(unittest.TestCase):
     def test_group_from_response(self):
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         g = users.Group.from_response(
             {
                 "Id": "g1",
@@ -351,7 +351,7 @@ class TestGroup(unittest.TestCase):
             g._set_user_membership(mock_user, include=True)
 
     def test_set_user_membership_raises_without_user_id(self):
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         g = users.Group.from_response({"Id": "g1", "Name": "G", "Links": []}, mock_org)
         mock_user = MagicMock()
         mock_user.id = ""
