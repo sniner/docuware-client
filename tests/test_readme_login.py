@@ -89,6 +89,18 @@ def _org_names(client: DocuwareClient) -> List[str]:
     return [org.name for org in client.organizations]
 
 
+def _pkce_bundle(**changes: Any) -> Dict[str, Any]:
+    bundle = {
+        "method": "pkce",
+        "url": HOST,
+        "client_id": "cid",
+        "access_token": "AT1",
+        "refresh_token": "RT1",
+        "token_endpoint": TOKEN_ENDPOINT,
+    }
+    return {**bundle, **changes}
+
+
 # --- URL without scheme ---
 
 
@@ -105,3 +117,13 @@ def test_url_without_scheme_client_credentials(server):
     assert store.bundle is not None
     assert store.bundle["url"] == HOST
     assert _org_names(connect(credential_store=store)) == ["Acme"]
+
+
+# --- token refresh ---
+
+
+@pytest.mark.parametrize("verify", [True, False])
+def test_refresh_uses_certificate_setting_of_connect(server, verify):
+    store = MemoryStore(_pkce_bundle(access_token="expired"))
+    _org_names(connect(credential_store=store, verify_certificate=verify))
+    assert server.refresh_verify == [verify]

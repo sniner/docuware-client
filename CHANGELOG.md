@@ -5,12 +5,19 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 
 ## [Unreleased]
 
+### Changed
+
+- **`verify_certificate=False`** in ``connect()`` now also covers the browser login and the
+  token refresh. Previously these followed only the authenticator's own ``verify`` argument
+
 ### Fixed
 
 - **URLs without a scheme**, such as ``acme.docuware.cloud`` or ``acme``, work in ``connect()``
   and ``DocuwareClient``. Previously the login succeeded and the first request after it failed
 - **`dw-client login --url`** no longer converts the URL to lower case, which broke URLs
   that contain ``/DocuWare/Platform``
+- **Token refresh** after a restart no longer fails with a certificate error when
+  ``connect()`` was called with ``verify_certificate=False``
 - **`DocumentAttachment.download()`** returns a sanitized filename, as ``Document.download()``
   has done since 0.9.0
 - **`normalize_docuware_url()`** handles ``https://host/DocuWare``, ``localhost`` and hosts

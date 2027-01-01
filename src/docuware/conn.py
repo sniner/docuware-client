@@ -74,6 +74,7 @@ class Connection(types.ConnectionP):
         timeout: Optional[float] = None,
     ):
         self.base_url = base_url
+        self.verify_certificate = verify_certificate
         self.session = httpx.Client(
             verify=verify_certificate,
             timeout=httpx.Timeout(timeout if timeout is not None else _DEFAULT_TIMEOUT),

@@ -86,6 +86,7 @@ class ConnectionP(Protocol):
     authenticator: Optional[AuthenticatorP]
     session: httpx.Client
     base_url: str
+    verify_certificate: bool = True
 
     def close(self) -> None: ...
 

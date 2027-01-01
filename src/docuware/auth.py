@@ -353,6 +353,17 @@ class ClientCredentialsAuthenticator(Authenticator):
         )
 
 
+def _verify_tls(
+    auth: Union[PkceAuthenticator, TokenAuthenticator], conn: types.ConnectionP
+) -> bool:
+    """TLS setting for requests that do not run through the connection's session.
+
+    ``verify`` is not part of the credential bundle, so an authenticator rebuilt
+    from a store only knows the default. The connection has the caller's setting.
+    """
+    return auth.verify and conn.verify_certificate
+
+
 def _run_refresh_grant(
     auth: Union[PkceAuthenticator, TokenAuthenticator],
     conn: types.ConnectionP,
@@ -372,7 +383,9 @@ def _run_refresh_grant(
     }
     if auth.client_secret:
         data["client_secret"] = auth.client_secret
-    resp = httpx.post(auth.token_endpoint or "", data=data, timeout=15, verify=auth.verify)
+    resp = httpx.post(
+        auth.token_endpoint or "", data=data, timeout=15, verify=_verify_tls(auth, conn)
+    )
     try:
         resp.raise_for_status()
     except httpx.HTTPStatusError as exc:
@@ -457,7 +470,8 @@ class PkceAuthenticator(Authenticator):
         # late import to avoid circular dependency at module load time
         from docuware import oauth
 
-        endpoints = oauth.discover_oauth_endpoints(conn.base_url, verify=self.verify)
+        verify = _verify_tls(self, conn)
+        endpoints = oauth.discover_oauth_endpoints(conn.base_url, verify=verify)
         self.token_endpoint = endpoints.token_endpoint
 
         callback_path_local = self.callback_path
@@ -527,7 +541,7 @@ class PkceAuthenticator(Authenticator):
             token_endpoint=self.token_endpoint,
             client_id=self.client_id,
             client_secret=self.client_secret,
-            verify=self.verify,
+            verify=verify,
         )
         self.access_token = tokens.get("access_token")
         self.refresh_token = tokens.get("refresh_token")
