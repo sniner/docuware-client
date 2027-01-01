@@ -35,8 +35,14 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 
 - **`Dialog`, `SearchField`, `SearchResult`, `SearchResultItem`, `FieldValue`, `Users` and
   `Groups`** can be imported from ``docuware``, for use in annotations
+- **`User.activate()` and `User.deactivate()`**
 - **`RenewalNotPossibleError`**, an ``AccountError``: the access token was rejected and there is no
   refresh token to get a new one with
+
+### Deprecated
+
+- **Setting `User.active`**: use ``activate()`` or ``deactivate()``. The assignment sends a request and
+  can fail, which is not visible in the code. Reading ``active`` stays
 
 ### Changed
 

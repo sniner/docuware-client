@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
+import warnings
 from collections.abc import Generator
 from typing import TYPE_CHECKING, Any
 
@@ -140,21 +141,36 @@ class User:
 
     @active.setter
     def active(self, state: bool) -> None:
-        if self.active != state:
-            if not self.id or not self.organization:
-                raise errors.UserOrGroupError(f"Not a registered user: {self}")
-            body = self.as_dict(overrides={"Active": state})
-            try:
-                _result = self.organization.conn.post_json(
-                    self.organization.endpoints["userInfo"],
-                    json=body,
-                )
-            except (httpx2.HTTPError, errors.ResourceError) as exc:
-                raise errors.UserOrGroupError(
-                    f"Unable to set activation status of user {self}: {exc}",
-                ) from exc
-            else:
-                self._active = state
+        warnings.warn(
+            "Setting User.active is deprecated, use activate() or deactivate()",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        self._set_active(state)
+
+    def activate(self) -> None:
+        """Allow the user to log in."""
+        self._set_active(True)
+
+    def deactivate(self) -> None:
+        """Keep the user, but do not allow a login."""
+        self._set_active(False)
+
+    def _set_active(self, state: bool) -> None:
+        if self.active == state:
+            return
+        if not self.id or not self.organization:
+            raise errors.UserOrGroupError(f"Not a registered user: {self}")
+        try:
+            self.organization.conn.post_json(
+                self.organization.endpoints["userInfo"],
+                json=self.as_dict(overrides={"Active": state}),
+            )
+        except (httpx2.HTTPError, errors.ResourceError) as exc:
+            raise errors.UserOrGroupError(
+                f"Unable to set activation status of user {self}: {exc}",
+            ) from exc
+        self._active = state
 
     def add_to_group(self, group: Group) -> bool:
         return group.add_user(self)

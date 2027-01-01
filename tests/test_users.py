@@ -171,20 +171,20 @@ class TestUserAsDict(unittest.TestCase):
         self.assertNotIn("Id", d)
 
 
-class TestUserActiveSetter(unittest.TestCase):
-    def test_active_setter_noop_when_same_value(self):
+class TestUserActivation(unittest.TestCase):
+    def test_activate_noop_when_same_value(self):
         mock_org, mock_conn = _make_org()
         u = _make_user(org=mock_org, active=True)
-        u.active = True  # same value → no HTTP
+        u.activate()  # same value → no HTTP
         mock_conn.post_json.assert_not_called()
 
-    def test_active_setter_raises_without_id(self):
+    def test_activate_raises_without_id(self):
         u = users.User(name="No ID")
         # id="" is falsy → UserOrGroupError
         with self.assertRaises(errors.UserOrGroupError):
-            u.active = True
+            u.activate()
 
-    def test_active_setter_wraps_resource_error(self):
+    def test_activate_wraps_resource_error(self):
         mock_org, mock_conn = _make_org()
         mock_conn.post_json.side_effect = errors.ResourceError(
             "POST 500",
@@ -192,16 +192,23 @@ class TestUserActiveSetter(unittest.TestCase):
         )
         u = _make_user(org=mock_org, active=False)
         with self.assertRaises(errors.UserOrGroupError):
-            u.active = True
+            u.activate()
         self.assertFalse(u._active)
 
-    def test_active_setter_makes_http_call(self):
+    def test_activate_makes_http_call(self):
         mock_org, mock_conn = _make_org()
         mock_conn.post_json.return_value = {}
         u = _make_user(org=mock_org, active=False)
-        u.active = True
+        u.activate()
         mock_conn.post_json.assert_called_once()
         self.assertTrue(u._active)
+
+    def test_deactivate(self):
+        mock_org, mock_conn = _make_org()
+        u = _make_user(org=mock_org, active=True)
+        u.deactivate()
+        self.assertIs(mock_conn.post_json.call_args.kwargs["json"]["Active"], False)
+        self.assertFalse(u.active)
 
 
 class TestUserGroups(unittest.TestCase):

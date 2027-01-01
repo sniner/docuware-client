@@ -45,3 +45,13 @@ def test_connect_with_tokens_warns():
         # Fails validation (no tokens given) — the warning must fire first
         with pytest.raises(errors.AccountError):
             docuware.connect_with_tokens("https://dw.example.com")
+
+
+def test_setting_user_active_warns_and_works():
+    user = docuware.User(name="Jane Doe")
+    with pytest.warns(DeprecationWarning, match="deactivate") as record:
+        user.active = False
+    assert record[0].filename == __file__
+    with pytest.warns(DeprecationWarning):
+        with pytest.raises(docuware.UserOrGroupError):
+            user.active = True

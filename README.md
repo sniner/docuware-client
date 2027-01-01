@@ -395,8 +395,8 @@ group.add_user(user)
 # or
 user.add_to_group(group)
 
-# Deactivate user:
-user.active = False  # or True to activate user
+# Deactivate a user:
+user.deactivate()  # or user.activate()
 
 # Create a new user:
 user = docuware.User(first_name="John", last_name="Doe")
