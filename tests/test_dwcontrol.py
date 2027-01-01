@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 from datetime import date, datetime
+from decimal import Decimal
+
+import pytest
 
 from docuware.dwcontrol import ControlFile, FieldItem, FieldType
 
@@ -251,3 +254,13 @@ def test_str_equals_to_xml():
     cf = ControlFile(basket="B")
     cf.add_field("x", "y")
     assert str(cf) == cf.to_xml()
+
+
+@pytest.mark.parametrize(
+    ("value", "text", "digits"),
+    [("9.90", "9.90", "2"), ("1E+2", "100", "0"), ("0.125", "0.125", "3")],
+)
+def test_control_file_writes_decimal_as_number(value, text, digits):
+    field = ControlFile().add_field("AMOUNT", Decimal(value)).fields[0].to_dict()
+    assert (field["type"], field["value"]) == ("Numeric", text)
+    assert field["digits"] == digits

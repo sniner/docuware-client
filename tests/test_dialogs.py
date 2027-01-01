@@ -1,6 +1,9 @@
 import unittest
 from unittest.mock import MagicMock
 
+import pytest
+
+import docuware
 from docuware.dialogs import (
     Dialog,
     InfoDialog,
@@ -320,3 +323,13 @@ class TestStoreDialogFields(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_incomplete_search_dialog_fails_the_same_way_twice():
+    cabinet = MagicMock()
+    cabinet.organization.client.conn.get_json.return_value = {"Fields": [], "Query": {}}
+    config = {"Id": "1", "Links": [{"rel": "self", "href": "/dialog"}]}
+    dialog = SearchDialog(config, cabinet)
+    for _ in range(2):
+        with pytest.raises(docuware.InternalError, match="dialogExpression"):
+            dialog.search("A=1")

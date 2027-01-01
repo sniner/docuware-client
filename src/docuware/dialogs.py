@@ -61,7 +61,12 @@ class Dialog:
         self._fields = {
             f.id: f for f in [SearchField(fld, self) for fld in config.get("Fields", [])]
         }
-        self._on_loaded(config)
+        try:
+            self._on_loaded(config)
+        except Exception:
+            # Otherwise the next call would take the dialog for loaded
+            self._fields = None
+            raise
 
     def _on_loaded(self, config: dict) -> None:
         """Hook called after _load() populates fields. Override in subclasses."""

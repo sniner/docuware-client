@@ -4,6 +4,7 @@ import logging
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from decimal import Decimal
 from enum import Enum
 from typing import Any
 
@@ -81,7 +82,7 @@ class ControlFile:
                 field_type = FieldType.DATETIME
             elif isinstance(value, date):
                 field_type = FieldType.DATE
-            elif isinstance(value, (float, int)):
+            elif isinstance(value, (float, int, Decimal)):
                 field_type = FieldType.NUMERIC
             else:
                 field_type = FieldType.TEXT
@@ -97,6 +98,10 @@ class ControlFile:
             field_attrs.setdefault("culture", "de-DE")
             field_attrs.setdefault("format", "dd.MM.yyyy")
         elif field_type == FieldType.NUMERIC:
+            if isinstance(value, Decimal):
+                # "f" avoids forms like 1E+2
+                field_value = f"{value:f}"
+                digits = len(field_value.partition(".")[2]) if digits is None else digits
             if digits is not None:
                 field_attrs["digits"] = digits
             elif isinstance(value, float):

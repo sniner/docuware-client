@@ -66,9 +66,12 @@ def name_key(text: str) -> str:
 
 
 def safe_str(value: Any) -> str:
-    """Generate a string whose value contains only printable characters.
-    This means that control characters, among others, are removed."""
-    return "".join(ch for ch in str(value) if ch.isprintable())
+    """Return ``value`` as printable text on one line.
+
+    Line breaks and tabs become spaces, other control characters are removed.
+    """
+    text = re.sub(r"\r\n|[\r\n\t]", " ", str(value))
+    return "".join(ch for ch in text if ch.isprintable())
 
 
 def _parse_timestamp(value: str | None, tz: timezone | None = None) -> datetime | None:
@@ -160,7 +163,7 @@ def unique_filename(path: str | pathlib.Path) -> pathlib.Path:
     suffix = path.suffix
     n = 0
     candidate = path
-    while candidate.exists():
+    while os.path.lexists(candidate):
         n += 1
         if n > UNIQUE_FILENAME_LIMIT:
             raise errors.InternalError(
@@ -186,10 +189,15 @@ def default_credentials_file() -> pathlib.Path:
 
 
 def write_binary_file(blob: bytes, path: str | pathlib.Path) -> pathlib.Path:
-    path = unique_filename(path)
-    with open(path, "wb") as f:
-        f.write(blob)
-    return path
+    while True:
+        candidate = unique_filename(path)
+        try:
+            # "x": another process may have created the file since the check
+            with open(candidate, "xb") as f:
+                f.write(blob)
+        except FileExistsError:
+            continue
+        return candidate
 
 
 def atomic_json_write(
