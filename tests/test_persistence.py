@@ -71,6 +71,7 @@ def test_load_tolerates_utf8_bom(tmp_path: pathlib.Path):
 
 def test_path_expanduser_resolves_tilde(tmp_path: pathlib.Path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))  # Windows
     store = JsonFileCredentialStore("~/creds.json")
     assert store.path == tmp_path / "creds.json"
 
