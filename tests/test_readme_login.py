@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
+from unittest.mock import patch
 
 import httpx
 import pytest
@@ -10,8 +11,10 @@ from docuware import (
     ClientCredentialsAuthenticator,
     CredentialStore,
     DocuwareClient,
+    PkceAuthenticator,
     TokenAuthenticator,
     connect,
+    errors,
 )
 
 HOST = "acme.docuware.cloud"
@@ -102,6 +105,17 @@ def _pkce_bundle(**changes: Any) -> Dict[str, Any]:
     return {**bundle, **changes}
 
 
+def _browser_login(auth: PkceAuthenticator, server: Server):
+    """Replace the browser part of the PKCE login with a successful result."""
+
+    def login(conn: Any) -> None:
+        auth.access_token = server.access_token
+        auth.refresh_token = server.refresh_token
+        auth.token_endpoint = TOKEN_ENDPOINT
+
+    return patch.object(auth, "_run_pkce_flow", side_effect=login)
+
+
 # --- URL without scheme ---
 
 
@@ -118,6 +132,73 @@ def test_url_without_scheme_client_credentials(server):
     assert store.bundle is not None
     assert store.bundle["url"] == HOST
     assert _org_names(connect(credential_store=store)) == ["Acme"]
+
+
+# --- PKCE: the browser opens once, later calls use the stored tokens ---
+
+
+def test_pkce_first_call_logs_in_second_call_reuses_tokens(server):
+    store = MemoryStore()
+    browser_logins = []
+    for _ in range(2):
+        auth = PkceAuthenticator(client_id="cid")
+        with _browser_login(auth, server) as flow:
+            client = connect(url=HOST, authenticator=auth, credential_store=store)
+        assert _org_names(client) == ["Acme"]
+        browser_logins.append(flow.call_count)
+    assert browser_logins == [1, 0]
+
+
+def test_pkce_refreshes_stored_tokens_without_browser(server):
+    store = MemoryStore(_pkce_bundle(access_token="expired"))
+    auth = PkceAuthenticator(client_id="cid")
+    with _browser_login(auth, server) as flow:
+        connect(url=HOST, authenticator=auth, credential_store=store)
+    flow.assert_not_called()
+    assert store.bundle == _pkce_bundle(access_token="AT1+", refresh_token="RT1+")
+
+
+def test_pkce_rejected_tokens_fall_back_to_browser(server):
+    store = MemoryStore(_pkce_bundle(access_token="expired", refresh_token="revoked"))
+    auth = PkceAuthenticator(client_id="cid")
+    with _browser_login(auth, server) as flow:
+        connect(url=HOST, authenticator=auth, credential_store=store)
+    flow.assert_called_once()
+    assert store.bundle == _pkce_bundle()
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        {"client_id": "other"},
+        {"method": "token"},
+        {"url": "other.docuware.cloud"},
+        {"url": None},
+        {"refresh_token": None},
+    ],
+)
+def test_pkce_ignores_tokens_of_another_login(server, stored):
+    auth = PkceAuthenticator(client_id="cid")
+    with _browser_login(auth, server) as flow:
+        connect(url=HOST, authenticator=auth, credential_store=MemoryStore(_pkce_bundle(**stored)))
+    flow.assert_called_once()
+
+
+def test_pkce_explicit_tokens_win_over_store(server):
+    auth = PkceAuthenticator("cid", access_token="AT1", refresh_token="mine")
+    store = MemoryStore(_pkce_bundle(access_token="stored"))
+    connect(url=HOST, authenticator=auth, credential_store=store)
+    assert auth.refresh_token == "mine"
+
+
+def test_pkce_rebuilt_from_store_never_opens_browser(server):
+    # Without authenticator= the caller may be a service with nobody at the screen.
+    store = MemoryStore(_pkce_bundle(access_token="expired", refresh_token="revoked"))
+    with patch.object(PkceAuthenticator, "_run_pkce_flow") as flow:
+        client = connect(credential_store=store)
+        with pytest.raises(errors.AccountError, match="expired or revoked"):
+            _org_names(client)
+    flow.assert_not_called()
 
 
 # --- token refresh ---

@@ -104,6 +104,13 @@ class Authenticator(ABC, types.AuthenticatorP):
             callback = callback.user_callback
         self.on_token_refresh = _SaveToStore(store, options, callback)
 
+    def _resume(self, bundle: Dict[str, Any]) -> bool:
+        """Continue a stored login, return whether ``bundle`` was usable.
+
+        Only authenticators whose login needs a person have a reason to override this.
+        """
+        return False
+
     @abstractmethod
     def login(self, conn: types.ConnectionP) -> None: ...
 
@@ -577,6 +584,18 @@ class PkceAuthenticator(Authenticator):
             raise errors.AccountError("No access token in PKCE exchange response")
         if self.on_token_refresh:
             self.on_token_refresh(self.to_bundle())
+
+    def _resume(self, bundle: Dict[str, Any]) -> bool:
+        if self.access_token or self.refresh_token:
+            return False
+        if bundle.get("method") != self.METHOD or bundle.get("client_id") != self.client_id:
+            return False
+        if not (bundle.get("access_token") and bundle.get("refresh_token")):
+            return False
+        self.access_token = bundle["access_token"]
+        self.refresh_token = bundle["refresh_token"]
+        self.token_endpoint = bundle.get("token_endpoint")
+        return True
 
     def authenticate(self, conn: types.ConnectionP) -> httpx.Client:
         """Refresh the access token via the refresh_token grant."""

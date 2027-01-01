@@ -41,6 +41,16 @@ def _save_bundle(
         log.warning("Failed to save credentials: %s", exc)
 
 
+def _same_server(stored_url: Optional[str], url: str) -> bool:
+    """Whether stored tokens may be sent to ``url``. A missing stored URL counts as no."""
+    if not stored_url:
+        return False
+    left, right = (
+        oauth.normalize_docuware_url(u).rstrip("/").casefold() for u in (stored_url, url)
+    )
+    return left == right
+
+
 class DocuwareClient(types.DocuwareClientP):
     def __init__(
         self,
@@ -137,9 +147,12 @@ def connect(
 
     1. **Explicit ``authenticator=``** — used directly. URL is resolved from
        ``url`` arg, ``DW_URL`` env, or the ``url`` field of an existing store
-       bundle. After login the resulting bundle is saved to ``credential_store``
-       (if given). Token-rotating authenticators are auto-wired so rotated
-       tokens persist on every refresh.
+       bundle. A :class:`PkceAuthenticator` without tokens continues the login
+       stored for the same server and ``client_id``; the browser opens only if
+       there is none or its tokens are no longer accepted. After login the
+       resulting bundle is saved to ``credential_store`` (if given).
+       Token-rotating authenticators are auto-wired so rotated tokens persist
+       on every refresh.
     2. **Populated ``credential_store=``** (non-password method) — the
        authenticator is reconstructed via ``method`` discriminator, then
        login() proceeds as above.
@@ -173,6 +186,11 @@ def connect(
             raise errors.AccountError(
                 "URL is required (arg, env DW_URL, or credential_store containing 'url')"
             )
+        resumed = (
+            file_creds is not None
+            and _same_server(file_creds.get("url"), resolved_url)
+            and authenticator._resume(file_creds)
+        )
         if credential_store is not None:
             authenticator.add_store(credential_store, url=resolved_url)
         client = DocuwareClient(
@@ -180,7 +198,19 @@ def connect(
             verify_certificate=verify_certificate,
             timeout=timeout,
             authenticator=authenticator,
-        ).login()
+        )
+        try:
+            client.login()
+            if resumed:
+                # DocuWare serves the platform root to anyone, so login() succeeds
+                # with expired tokens as well. The organizations need a valid one.
+                client.conn.get(client.endpoints["organizations"])
+        except errors.AccountError:
+            if not resumed:
+                raise
+            log.info("Stored tokens were rejected, starting a new login")
+            client.logoff()
+            client.login()
         if credential_store is not None:
             _save_bundle(
                 credential_store,
