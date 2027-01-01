@@ -109,7 +109,9 @@ dw = docuware.connect(
 ```
 
 DocuWare rotates refresh tokens; with a `credential_store` the rotated tokens
-are persisted automatically on every refresh. Alternatively, set the
+are persisted automatically on every refresh. The next start continues with the
+stored tokens as long as you pass the same initial tokens; if you pass new ones,
+they replace the stored ones. Alternatively, set the
 authenticator's `on_token_refresh` callback to persist the credential bundle
 yourself. The older `connect_with_tokens()` entry point still works but is
 deprecated since 0.8.0 and emits a `DeprecationWarning`.

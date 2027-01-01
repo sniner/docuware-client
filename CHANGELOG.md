@@ -17,6 +17,9 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 - **PKCE login** with ``connect(authenticator=PkceAuthenticator(...), credential_store=...)``
   reuses the stored tokens instead of opening the browser on every start. The browser opens
   again when the server no longer accepts them
+- **`TokenAuthenticator`** with a ``credential_store`` continues with the stored tokens when
+  the application passes the same initial tokens again. Previously every start went back to
+  the initial tokens, which are no longer valid after the first refresh
 - **URLs without a scheme**, such as ``acme.docuware.cloud`` or ``acme``, work in ``connect()``
   and ``DocuwareClient``. Previously the login succeeded and the first request after it failed
 - **`dw-client login --url`** no longer converts the URL to lower case, which broke URLs

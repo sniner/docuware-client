@@ -239,3 +239,43 @@ def test_add_store_twice_replaces_the_first_store(server):
     assert first.saves == []
     assert [b["url"] for b in second.saves] == [HOST]
     assert len(calls) == 1
+
+
+# --- bring your own token: the same initial tokens are passed on every start ---
+
+
+def _token_start(store: MemoryStore, access: str = "AT1", refresh: str = "RT1") -> TokenAuthenticator:
+    auth = TokenAuthenticator(access, refresh, TOKEN_ENDPOINT, "cid")
+    _org_names(connect(url=HOST, authenticator=auth, credential_store=store))
+    return auth
+
+
+def test_token_restart_continues_with_refreshed_tokens(server):
+    store = MemoryStore()
+    for generation in range(1, 4):
+        server.access_token += "x"  # the access token expires between two starts
+        assert _token_start(store).refresh_token == "RT1" + "+" * generation
+    # a start without authenticator= must not lose the link to the initial tokens
+    server.access_token += "x"
+    _org_names(connect(credential_store=store))
+    assert _token_start(store).refresh_token == "RT1++++"
+
+
+def test_token_new_tokens_replace_stored_ones(server):
+    store = MemoryStore()
+    server.access_token = "AT2"
+    _token_start(store)
+    server.access_token, server.refresh_token = "other_AT", "other_RT"
+    assert _token_start(store, "other_AT", "other_RT").access_token == "other_AT"
+    assert store.bundle is not None
+    assert store.bundle["refresh_token"] == "other_RT"
+    assert "initial_token_hash" not in store.bundle
+
+
+def test_token_rejected_stored_tokens_raise(server):
+    store = MemoryStore()
+    server.access_token = "AT2"
+    _token_start(store)
+    server.access_token, server.refresh_token = "AT9", "RT9"
+    with pytest.raises(errors.AccountError, match="expired or revoked"):
+        _token_start(store)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import http.server
 import logging
 import secrets
@@ -74,6 +75,9 @@ class Authenticator(ABC, types.AuthenticatorP):
 
     METHOD: ClassVar[str] = ""
 
+    #: Whether login() can obtain new tokens after the stored ones were rejected.
+    _CAN_LOG_IN_AGAIN: ClassVar[bool] = False
+
     #: Optional callback invoked by token-rotating subclasses (Pkce, Token)
     #: after a successful refresh, with the full bundle (see :meth:`to_bundle`).
     #: Defined here so callers can wire it polymorphically; non-rotating
@@ -105,10 +109,7 @@ class Authenticator(ABC, types.AuthenticatorP):
         self.on_token_refresh = _SaveToStore(store, options, callback)
 
     def _resume(self, bundle: Dict[str, Any]) -> bool:
-        """Continue a stored login, return whether ``bundle`` was usable.
-
-        Only authenticators whose login needs a person have a reason to override this.
-        """
+        """Continue a stored login, return whether ``bundle`` was usable."""
         return False
 
     @abstractmethod
@@ -450,6 +451,7 @@ class PkceAuthenticator(Authenticator):
     """
 
     METHOD = "pkce"
+    _CAN_LOG_IN_AGAIN = True
 
     def __init__(
         self,
@@ -638,6 +640,10 @@ class PkceAuthenticator(Authenticator):
 # --- Bring-your-own-Token (no flow at all) --------------------------------
 
 
+def _token_hash(token: Optional[str]) -> str:
+    return hashlib.sha256((token or "").encode()).hexdigest()
+
+
 class TokenAuthenticator(Authenticator):
     """Bring-your-own OAuth2 tokens — no browser, no discovery.
 
@@ -645,6 +651,10 @@ class TokenAuthenticator(Authenticator):
     web servers with their own auth stack, externally injected tokens).
     The client refreshes automatically on 401/403 via the supplied
     refresh_token.
+
+    An application may pass the same initial tokens on every start. With a
+    credential store, :func:`docuware.connect` then continues with the stored
+    tokens that were refreshed from them. Other tokens replace the stored ones.
 
     Args:
         access_token:     Initial OAuth2 access token.
@@ -678,9 +688,25 @@ class TokenAuthenticator(Authenticator):
         self.client_secret = client_secret
         self.verify = verify
         self.on_token_refresh = on_token_refresh
+        self._initial_token_hash = _token_hash(refresh_token)
 
     def _apply(self, conn: types.ConnectionP) -> None:
         conn.session.auth = BearerAuth(self.access_token)
+
+    def _resume(self, bundle: Dict[str, Any]) -> bool:
+        if bundle.get("method") != self.METHOD or bundle.get("client_id") != self.client_id:
+            return False
+        if not (bundle.get("access_token") and bundle.get("refresh_token")):
+            return False
+        # Without this check the stored tokens of one user would win over the
+        # tokens of another user that the caller passes.
+        initial = bundle.get("initial_token_hash") or _token_hash(bundle["refresh_token"])
+        if self._initial_token_hash not in (initial, _token_hash(bundle["refresh_token"])):
+            return False
+        self.access_token = bundle["access_token"]
+        self.refresh_token = bundle["refresh_token"]
+        self._initial_token_hash = initial
+        return True
 
     def login(self, conn: types.ConnectionP) -> None:
         self._apply(conn)
@@ -702,14 +728,20 @@ class TokenAuthenticator(Authenticator):
         }
         if self.client_secret:
             bundle["client_secret"] = self.client_secret
+        if self._initial_token_hash != _token_hash(self.refresh_token):
+            bundle["initial_token_hash"] = self._initial_token_hash
         return bundle
 
     @classmethod
     def from_bundle(cls, bundle: Dict[str, Any]) -> "TokenAuthenticator":
-        return cls(
+        auth = cls(
             access_token=bundle["access_token"],
             refresh_token=bundle["refresh_token"],
             token_endpoint=bundle["token_endpoint"],
             client_id=bundle["client_id"],
             client_secret=bundle.get("client_secret", ""),
         )
+        auth._initial_token_hash = (
+            bundle.get("initial_token_hash") or auth._initial_token_hash
+        )
+        return auth

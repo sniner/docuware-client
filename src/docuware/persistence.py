@@ -16,6 +16,10 @@ Bundle shape depends on the auth ``method``:
                                     ``client_secret``, ``access_token``,
                                     ``refresh_token``, ``token_endpoint``
 - ``method="token"``              — like ``pkce`` (bring-your-own tokens)
+                                    plus ``initial_token_hash`` once the
+                                    tokens have been refreshed
+
+A store must return every key it was given, unknown ones included.
 
 The ``method`` field is optional in stored bundles and defaults to
 ``"password"`` when absent — keeps existing ``.credentials`` files (and

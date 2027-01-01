@@ -149,7 +149,9 @@ def connect(
        ``url`` arg, ``DW_URL`` env, or the ``url`` field of an existing store
        bundle. A :class:`PkceAuthenticator` without tokens continues the login
        stored for the same server and ``client_id``; the browser opens only if
-       there is none or its tokens are no longer accepted. After login the
+       there is none or its tokens are no longer accepted. A
+       :class:`TokenAuthenticator` continues with stored tokens that were
+       refreshed from the ones it was created with. After login the
        resulting bundle is saved to ``credential_store`` (if given).
        Token-rotating authenticators are auto-wired so rotated tokens persist
        on every refresh.
@@ -191,6 +193,7 @@ def connect(
             and _same_server(file_creds.get("url"), resolved_url)
             and authenticator._resume(file_creds)
         )
+        retry = resumed and authenticator._CAN_LOG_IN_AGAIN
         if credential_store is not None:
             authenticator.add_store(credential_store, url=resolved_url)
         client = DocuwareClient(
@@ -201,12 +204,12 @@ def connect(
         )
         try:
             client.login()
-            if resumed:
+            if retry:
                 # DocuWare serves the platform root to anyone, so login() succeeds
                 # with expired tokens as well. The organizations need a valid one.
                 client.conn.get(client.endpoints["organizations"])
         except errors.AccountError:
-            if not resumed:
+            if not retry:
                 raise
             log.info("Stored tokens were rejected, starting a new login")
             client.logoff()
