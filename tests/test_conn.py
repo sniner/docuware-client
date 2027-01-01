@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import gzip
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import httpx2
@@ -127,7 +128,7 @@ def test_oauth2_logoff_clears_token():
     conn.session = httpx2.Client()
     auth = PasswordGrantAuthenticator("user", "pass")
     auth.token = "existing_token"
-    auth._apply_access_token(conn, auth.token)
+    auth._apply_token(conn, auth.token)
     assert conn.session.auth is not None
     auth.logoff(conn)
     assert auth.token is None
@@ -711,6 +712,19 @@ def test_token_auth_authenticate_missing_access_token_raises_account_error(mock_
     c, auth = _token_conn(lambda req: httpx2.Response(404))
     with pytest.raises(errors.AccountError, match="No access token"):
         auth.authenticate(c)
+
+
+@pytest.mark.parametrize("missing", ["refresh_token", "token_endpoint"])
+def test_token_auth_without_refresh_data_raises_account_error(missing):
+    tokens: dict[str, Any] = {
+        "access_token": "at",
+        "refresh_token": "rt",
+        "token_endpoint": "https://id.example.com/token",
+        "client_id": "client",
+        missing: "",
+    }
+    with pytest.raises(errors.AccountError, match="TokenAuthenticator cannot refresh"):
+        TokenAuthenticator(**tokens).authenticate(Connection(BASE))
 
 
 @patch("docuware.auth.httpx2.post")
