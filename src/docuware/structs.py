@@ -16,6 +16,12 @@ class Endpoints(cidict.CaseInsensitiveDict[str]):
         for link in config.get("Links") or []:
             self[link["rel"]] = link["href"]
 
+    def __getitem__(self, key: str) -> str:
+        try:
+            return super().__getitem__(key)
+        except KeyError:
+            raise errors.MissingLinkError(key) from None
+
 
 class ResourcePattern:
     def __init__(self, config: dict[str, str] | cidict.CaseInsensitiveDict[str]):

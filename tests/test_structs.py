@@ -2,6 +2,9 @@ import json
 import unittest
 from decimal import Decimal
 
+import pytest
+
+import docuware
 from docuware.errors import InternalError
 from docuware.structs import Endpoints, ResourcePattern, python_to_dw_field
 
@@ -89,3 +92,14 @@ class StructTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_missing_link_is_named_and_still_a_key_error():
+    client = docuware.DocuwareClient("https://dw.example.com")
+    with pytest.raises(docuware.MissingLinkError) as exc:
+        client.organizations  # noqa: B018 (not logged in)
+    assert str(exc.value).startswith("No link 'organizations' from the server")
+    assert isinstance(exc.value, KeyError)
+    assert isinstance(exc.value, docuware.DocuwareClientException)
+    assert client.endpoints.get("organizations") is None
+    assert "organizations" not in client.endpoints

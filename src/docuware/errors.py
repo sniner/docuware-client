@@ -13,7 +13,9 @@ __all__ = [
     "DataError",
     "DocuwareClientException",
     "InternalError",
+    "MissingLinkError",
     "OAuthDiscoveryError",
+    "RenewalNotPossibleError",
     "ResourceError",
     "ResourceNotFoundError",
     "SearchConditionError",
@@ -37,9 +39,9 @@ class DocuwareClientException(Exception):
 
     def __str__(self) -> str:
         if self.url:
-            return f"[{self.url}] {super().__str__()}"
+            return f"[{self.url}] {Exception.__str__(self)}"
         else:
-            return super().__str__()
+            return Exception.__str__(self)
 
 
 class AccountError(DocuwareClientException):
@@ -52,6 +54,22 @@ class DataError(DocuwareClientException):
 
 class InternalError(DocuwareClientException):
     pass
+
+
+class MissingLinkError(InternalError, KeyError):
+    """The server did not offer a link that the operation needs.
+
+    Either the client is not logged in, or the server or the user's rights do not
+    provide the function. Also a KeyError, which was raised before.
+    """
+
+    def __init__(self, rel: str):
+        super().__init__(
+            f"No link {rel!r} from the server (not logged in, or function not available)",
+        )
+
+    # KeyError would show the message in quotation marks
+    __str__ = DocuwareClientException.__str__
 
 
 class RenewalNotPossibleError(AccountError):
