@@ -3,7 +3,7 @@ from __future__ import annotations
 import http.server
 import logging
 import secrets
-import time
+import threading
 import urllib.parse
 import warnings
 import webbrowser
@@ -492,8 +492,10 @@ class PkceAuthenticator(Authenticator):
         self.token_endpoint = endpoints.token_endpoint
 
         callback_path_local = self.callback_path
+        received = threading.Event()
 
         class _Handler(http.server.BaseHTTPRequestHandler):
+            timeout = 10
             code: Optional[str] = None
             state: Optional[str] = None
             error: Optional[str] = None
@@ -509,17 +511,31 @@ class PkceAuthenticator(Authenticator):
                 cls.code = params.get("code", [None])[0]
                 cls.state = params.get("state", [None])[0]
                 cls.error = params.get("error", [None])[0]
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.end_headers()
-                self.wfile.write(b"<h1>Login complete. You may close this window.</h1>")
+                outcome = "complete" if cls.code else "failed"
+                try:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.end_headers()
+                    self.wfile.write(
+                        f"<h1>Login {outcome}. You may close this window.</h1>".encode()
+                    )
+                finally:
+                    if cls.code or cls.error:
+                        received.set()
 
             def log_message(self, format: str, *args: object) -> None:  # noqa: A002
                 pass
 
         # Bind directly (port 0 = ephemeral) and read the actual port from the
         # bound socket — probing for a free port beforehand would be racy.
-        server = http.server.HTTPServer((self.redirect_host, self.redirect_port), _Handler)
+        # One thread per connection: browsers open connections in advance without
+        # sending a request, and those must not block the callback or the timeout.
+        server = http.server.ThreadingHTTPServer(
+            (self.redirect_host, self.redirect_port), _Handler
+        )
+        threading.Thread(
+            target=server.serve_forever, kwargs={"poll_interval": 0.1}, daemon=True
+        ).start()
         try:
             port = server.server_address[1]
             redirect_uri = f"http://{self.redirect_host}:{port}{self.callback_path}"
@@ -531,17 +547,12 @@ class PkceAuthenticator(Authenticator):
             opener = self.on_browser_open or webbrowser.open
             opener(auth_url)
 
-            deadline = time.monotonic() + self.callback_timeout
-            while _Handler.code is None and _Handler.error is None:
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise errors.AccountError(
-                        f"PKCE login timed out after {self.callback_timeout}s "
-                        "— no callback received"
-                    )
-                server.timeout = remaining
-                server.handle_request()
+            if not received.wait(self.callback_timeout):
+                raise errors.AccountError(
+                    f"PKCE login timed out after {self.callback_timeout}s — no callback received"
+                )
         finally:
+            server.shutdown()
             server.server_close()
 
         if _Handler.error:

@@ -23,6 +23,9 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 - **`on_token_refresh`** together with a ``credential_store``: refreshed tokens are saved
   to the store before the callback runs. Previously the callback disabled saving, and the
   next start used a refresh token that was no longer valid
+- **PKCE login** respects ``callback_timeout`` and receives the callback even if the browser
+  keeps an unused connection open. The page shown after a rejected login no longer says
+  "Login complete"
 - **`DocumentAttachment.download()`** returns a sanitized filename, as ``Document.download()``
   has done since 0.9.0
 - **`normalize_docuware_url()`** handles ``https://host/DocuWare``, ``localhost`` and hosts

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import http.client
+import socket
 import threading
 import time
 import urllib.parse
@@ -338,3 +339,60 @@ def test_pkce_flow_timeout_raises():
     with patch("docuware.oauth.discover_oauth_endpoints", return_value=fake_endpoints):
         with pytest.raises(errors.AccountError, match="timed out"):
             auth._run_pkce_flow(_conn())
+
+
+def _run_flow(auth: PkceAuthenticator) -> None:
+    fake_endpoints = oauth.OAuthEndpoints(
+        "https://login.example/authorize", "https://login.example/token", "https://login.example",
+    )
+    tokens = {"access_token": "AT", "refresh_token": "RT"}
+    with patch("docuware.oauth.discover_oauth_endpoints", return_value=fake_endpoints), \
+         patch("docuware.oauth.exchange_pkce_code", return_value=tokens):
+        auth._run_pkce_flow(_conn())
+
+
+def test_pkce_flow_idle_connection_blocks_neither_callback_nor_timeout():
+    """Browsers open connections in advance that never send a request."""
+    idle = []
+
+    def browser(auth_url: str, *, callback: bool) -> None:
+        qs = urllib.parse.parse_qs(urllib.parse.urlparse(auth_url).query)
+        cb = urllib.parse.urlparse(qs["redirect_uri"][0])
+        idle.append(socket.create_connection((cb.hostname or "", cb.port or 0)))
+        if callback:
+            c = http.client.HTTPConnection(cb.hostname or "", cb.port, timeout=3)
+            c.request("GET", f"{cb.path}?code=CODE&state={qs['state'][0]}")
+            assert b"Login complete" in c.getresponse().read()
+            c.close()
+
+    try:
+        auth = PkceAuthenticator("cid", on_browser_open=lambda u: browser(u, callback=True))
+        _run_flow(auth)
+        assert auth.access_token == "AT"
+
+        auth = PkceAuthenticator(
+            "cid", callback_timeout=0.3, on_browser_open=lambda u: browser(u, callback=False)
+        )
+        started = time.monotonic()
+        with pytest.raises(errors.AccountError, match="timed out"):
+            _run_flow(auth)
+        assert time.monotonic() - started < 3
+    finally:
+        for s in idle:
+            s.close()
+
+
+def test_pkce_flow_error_page_does_not_claim_success():
+    pages = []
+
+    def browser(auth_url: str) -> None:
+        qs = urllib.parse.parse_qs(urllib.parse.urlparse(auth_url).query)
+        cb = urllib.parse.urlparse(qs["redirect_uri"][0])
+        c = http.client.HTTPConnection(cb.hostname or "", cb.port, timeout=3)
+        c.request("GET", f"{cb.path}?error=access_denied")
+        pages.append(c.getresponse().read())
+        c.close()
+
+    with pytest.raises(errors.AccountError, match="access_denied"):
+        _run_flow(PkceAuthenticator("cid", on_browser_open=browser))
+    assert b"Login failed" in pages[0]
