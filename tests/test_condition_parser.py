@@ -170,3 +170,15 @@ def test_condition_parser_dict_datetime_in_list(condition_parser):
     dt = datetime(2024, 3, 15, 12, 0, 0)
     result = condition_parser.parse({"FIELD1": [dt]}, quote=dialogs.QuoteMode.ALL)
     assert result == [("FIELD1", ["2024-03-15T12:00:00"])]
+
+
+@pytest.mark.parametrize(
+    "mode, expected",
+    [
+        (dialogs.QuoteMode.PARTIAL, r'say \"x\"*'),
+        (dialogs.QuoteMode.ALL, r'say \"x\"\*'),
+        (dialogs.QuoteMode.NONE, 'say "x"*'),
+    ],
+)
+def test_dict_form_escapes_quotes(condition_parser, mode, expected):
+    assert condition_parser.parse({"FIELD1": 'say "x"*'}, quote=mode) == [("FIELD1", [expected])]

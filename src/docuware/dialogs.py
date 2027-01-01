@@ -13,8 +13,8 @@ log = logging.getLogger(__name__)
 
 _QUOTE_CHARS: Dict[QuoteMode, frozenset] = {
     QuoteMode.NONE: frozenset(),
-    QuoteMode.PARTIAL: frozenset("()"),
-    QuoteMode.ALL: frozenset("()?*"),
+    QuoteMode.PARTIAL: frozenset('()"'),
+    QuoteMode.ALL: frozenset('()"?*'),
 }
 
 

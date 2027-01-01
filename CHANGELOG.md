@@ -49,6 +49,8 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 - **Search conditions** as strings keep escaped characters at the start of a value and in
   quotes, e.g. ``F=\(Foo\)`` or ``F="Invoice \(incoming\)"``. Previously the backslash was
   removed there and DocuWare rejected the search or looked for something else
+- **Quotation marks** in the dict form of a search are escaped: ``dlg.search({"NAME": 'say "x"'})``.
+  Previously DocuWare rejected the search with HTTP 422
 - **`DocumentAttachment.download()`** returns a sanitized filename, as ``Document.download()``
   has done since 0.9.0
 - **`normalize_docuware_url()`** handles ``https://host/DocuWare``, ``localhost`` and hosts

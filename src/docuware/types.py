@@ -37,7 +37,7 @@ class QuoteMode(enum.Enum):
 
     When using the dict form of :meth:`SearchDialog.search`, field values may
     contain characters that DocuWare interprets as query operators (e.g. ``(``,
-    ``)``, ``*``, ``?``).  ``QuoteMode`` selects which characters are
+    ``)``, ``"``, ``*``, ``?``).  ``QuoteMode`` selects which characters are
     automatically escaped with a backslash before the query is sent to the API.
 
     The escaping is **idempotent**: values that already contain backslash-escaped
@@ -48,7 +48,7 @@ class QuoteMode(enum.Enum):
     """No automatic escaping."""
 
     PARTIAL = "partial"
-    """Escape ``(`` and ``)`` only.  Wildcard characters ``*`` and ``?`` are
+    """Escape ``(``, ``)`` and ``"`` only.  Wildcard characters ``*`` and ``?`` are
     preserved so they can still be used for pattern matching.  This is the
     default."""
 

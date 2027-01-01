@@ -214,7 +214,7 @@ for result in dlg.search("DWSTOREDATETIME=2023-01-01T00:00:00,2023-02-01T00:00:0
 ```
 
 DocuWare search values may contain metacharacters such as `(`, `)`, `*`, and
-`?`. When using the **dict form**, parentheses are automatically escaped by
+`?`. When using the **dict form**, parentheses and quotes are automatically escaped by
 default so that literal values just work:
 
 ```python
@@ -226,7 +226,7 @@ for result in dlg.search({"DOCTYPE": "Invoice (incoming)"}):
 The escaping behaviour is controlled by the `quote` parameter
 (`QuoteMode.PARTIAL` by default):
 
-- **`QuoteMode.PARTIAL`** *(default)*: escapes `(` and `)`, but leaves
+- **`QuoteMode.PARTIAL`** *(default)*: escapes `(`, `)` and `"`, but leaves
   wildcard characters `*` and `?` intact.
 - **`QuoteMode.ALL`**: also escapes `*` and `?` when they must be treated as
   literals.
