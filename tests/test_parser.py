@@ -75,7 +75,20 @@ class ParserTests(unittest.TestCase):
         sc = parser.parse_search_condition('keyword = "test 1" , "test 2"')
         self.assertEqual(sc, ("keyword", ["test 1", "test 2"]))
         sc = parser.parse_search_condition('keyword = "test\\" 1" , " test 2 "')
-        self.assertEqual(sc, ("keyword", ['test" 1', " test 2 "]))
+        self.assertEqual(sc, ("keyword", [r'test\" 1', " test 2 "]))
+
+    def test_condition_parser_keeps_escapes(self):
+        for value, expected in [
+            (r"Invoice \(incoming\)", r"Invoice \(incoming\)"),
+            (r"\(Foo\)", r"\(Foo\)"),
+            (r'"Invoice \(incoming\)"', r"Invoice \(incoming\)"),
+            (r'"say \"hello\", twice"', r'say \"hello\", twice'),
+            (r"C:\\temp", r"C:\\temp"),
+            (r'"C:\\temp"', r"C:\\temp"),
+            ('"open\\', "open\\"),
+        ]:
+            with self.subTest(value=value):
+                self.assertEqual(parser.parse_search_condition(f"F={value}"), ("F", [expected]))
 
     def test_condition_parser_edgecases(self):
         sc = parser.parse_search_condition("keyword")

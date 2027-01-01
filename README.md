@@ -245,7 +245,8 @@ Passing `None` as a field value searches for documents where that field is
 empty (`EMPTY()`).
 
 The **string and list forms** are raw condition strings — escaping is the
-caller's responsibility:
+caller's responsibility. Put a backslash before parentheses, quotes and
+backslashes that belong to the value, also inside a quoted value:
 
 ```python
 # Manual escaping required in string/list form:

@@ -62,12 +62,15 @@ def content_disposition_filename(header: str) -> Optional[str]:
 
 
 def parse_search_condition(text: str) -> Tuple[str, List[str]]:
-    """
+    r"""
     Parser for search conditions. Examples:
         fieldname=keyword
         fieldname=keyword1,keyword2
         fieldname="keyword"
         fieldname="keyword 1","keyword 2"
+        fieldname="say \"hello\""
+    Backslashes are kept, because DocuWare expects parentheses, quotes and backslashes
+    in a value to be escaped.
     :param text: Search condition text.
     :return: Tuple of fieldname and list of keywords.
     """
@@ -116,8 +119,6 @@ def parse_search_condition(text: str) -> Tuple[str, List[str]]:
                 pass
             elif ch == '"':
                 state = _SCState.QUOTED_VALUE
-            elif ch == "\\":
-                state = _SCState.VALUE
             else:
                 reader.ungetch(ch)
                 state = _SCState.VALUE
@@ -132,7 +133,7 @@ def parse_search_condition(text: str) -> Tuple[str, List[str]]:
                 # unexpected end or closing quote
                 state = _SCState.AFTER_VALUE
             elif ch == "\\":
-                value += reader.getch() or ""
+                value += ch + (reader.getch() or "")
             else:
                 value += ch
         elif state == _SCState.AFTER_VALUE:

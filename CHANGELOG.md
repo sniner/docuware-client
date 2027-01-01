@@ -46,6 +46,9 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
   the list was stored as a single keyword containing JSON text. An empty list clears the field
 - **`Decimal`** values can be written. Previously they raised ``TypeError``
 - **`Document.update()`** refreshes ``doc.fields``. Previously they kept the old values
+- **Search conditions** as strings keep escaped characters at the start of a value and in
+  quotes, e.g. ``F=\(Foo\)`` or ``F="Invoice \(incoming\)"``. Previously the backslash was
+  removed there and DocuWare rejected the search or looked for something else
 - **`DocumentAttachment.download()`** returns a sanitized filename, as ``Document.download()``
   has done since 0.9.0
 - **`normalize_docuware_url()`** handles ``https://host/DocuWare``, ``localhost`` and hosts
