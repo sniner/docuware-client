@@ -27,7 +27,7 @@ import urllib.parse
 from collections.abc import Callable
 from typing import Any, NamedTuple
 
-import httpx
+import httpx2
 
 from docuware import errors
 
@@ -156,14 +156,14 @@ def _discover_oidc(
     """Run the two-step discovery chain and return ``(identity_url, oidc_config)``.
 
     ``fetch_json`` GETs a URL and returns the parsed JSON body; the default is
-    a plain ``httpx.get`` honouring ``verify``. Callers can inject a
+    a plain ``httpx2.get`` honouring ``verify``. Callers can inject a
     session-bound getter to reuse an existing connection's TLS settings.
     All failures are translated to :class:`errors.OAuthDiscoveryError`.
     """
     if fetch_json is None:
 
         def _default_fetch(url: str) -> Any:
-            resp = httpx.get(
+            resp = httpx2.get(
                 url,
                 headers={"Accept": "application/json"},
                 timeout=10,
@@ -235,7 +235,7 @@ def discover_oauth_endpoints(
         verify:       Whether to verify TLS certificates (default ``True``).
                       Set to ``False`` for on-prem instances with self-signed certs.
         fetch_json:   Optional callable that GETs a URL and returns the parsed
-                      JSON body.  Defaults to a plain ``httpx.get`` honouring
+                      JSON body.  Defaults to a plain ``httpx2.get`` honouring
                       ``verify``; inject a session-bound getter to reuse an
                       existing connection.
 
@@ -313,7 +313,7 @@ def exchange_pkce_code(
     if client_secret:
         data["client_secret"] = client_secret
     with errors.translate_transport_errors(token_endpoint):
-        resp = httpx.post(
+        resp = httpx2.post(
             token_endpoint,
             data=data,
             timeout=15,
@@ -321,7 +321,7 @@ def exchange_pkce_code(
         )
     try:
         resp.raise_for_status()
-    except httpx.HTTPStatusError as exc:
+    except httpx2.HTTPStatusError as exc:
         if exc.response.status_code == 400:
             raise errors.AccountError(
                 "Authorization code exchange failed — code may be invalid or expired",

@@ -7,7 +7,7 @@ import threading
 import urllib.parse as urlparse
 from typing import Any, Self
 
-import httpx
+import httpx2
 
 from docuware import cijson, errors, parser, types, utils
 from docuware.const import ACCEPT_JSON, ACCEPT_TEXT, BASE_HEADERS
@@ -20,7 +20,7 @@ _DEFAULT_TIMEOUT: float = float(os.environ.get("DW_TIMEOUT", "30"))
 
 
 def _rewind_files(files: dict[str, Any]) -> bool:
-    """Rewind file-like objects in an httpx ``files`` mapping for a retry.
+    """Rewind file-like objects in an httpx2 ``files`` mapping for a retry.
 
     Returns False if any stream cannot be rewound (already closed, pipe,
     …) — in that case the request must not be retried, because the first
@@ -41,7 +41,7 @@ def _rewind_files(files: dict[str, Any]) -> bool:
     return True
 
 
-def _server_message(resp: httpx.Response) -> str | None:
+def _server_message(resp: httpx2.Response) -> str | None:
     """Extract DocuWare's 'Message' field from a JSON error response, if present."""
     try:
         return resp.json().get("Message") or None
@@ -49,7 +49,7 @@ def _server_message(resp: httpx.Response) -> str | None:
         return None
 
 
-def _raise_for_status(resp: httpx.Response, url: str, verb: str) -> None:
+def _raise_for_status(resp: httpx2.Response, url: str, verb: str) -> None:
     """Raise for a non-2xx response: ResourceNotFoundError on 404, ResourceError otherwise."""
     if resp.is_success:
         return
@@ -76,9 +76,9 @@ class Connection(types.ConnectionP):
     ):
         self.base_url = base_url
         self.verify_certificate = verify_certificate
-        self.session = httpx.Client(
+        self.session = httpx2.Client(
             verify=verify_certificate,
-            timeout=httpx.Timeout(timeout if timeout is not None else _DEFAULT_TIMEOUT),
+            timeout=httpx2.Timeout(timeout if timeout is not None else _DEFAULT_TIMEOUT),
         )
         self.authenticator = authenticator
         self._case_insensitive = case_insensitive
@@ -132,7 +132,7 @@ class Connection(types.ConnectionP):
         data: dict[str, Any] | str | bytes | None = None,
         files: dict[str, Any] | None = None,
         params: dict[str, str] | None = None,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         headers = {**BASE_HEADERS, **headers} if headers else BASE_HEADERS
         content = data if isinstance(data, (bytes, str)) else None
         form_data = data if isinstance(data, dict) else None
@@ -169,7 +169,7 @@ class Connection(types.ConnectionP):
         data: dict[str, Any] | str | bytes | None = None,
         files: dict[str, Any] | None = None,
         params: dict[str, str] | None = None,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         url = self.make_url(path)
         resp = self._request(
             "POST",
@@ -215,7 +215,7 @@ class Connection(types.ConnectionP):
         params: dict[str, str] | None = None,
         json: dict[str, Any] | None = None,
         data: dict[str, Any] | str | bytes | None = None,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         url = self.make_url(path)
         resp = self._request(
             "PUT",
@@ -260,7 +260,7 @@ class Connection(types.ConnectionP):
         path: str,
         headers: dict[str, str] | None = None,
         params: dict[str, str] | None = None,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         url = self.make_url(path)
         resp = self._request(
             "GET",
@@ -289,7 +289,7 @@ class Connection(types.ConnectionP):
         path: str,
         headers: dict[str, str] | None = None,
         params: dict[str, str] | None = None,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         url = self.make_url(path)
         resp = self._request(
             "DELETE",
@@ -319,7 +319,7 @@ class Connection(types.ConnectionP):
         filename = parser.content_disposition_filename(
             resp.headers.get("Content-Disposition", ""),
         )
-        # Content-Length refers to the wire size; httpx decompresses
+        # Content-Length refers to the wire size; httpx2 decompresses
         # encoded bodies, so the check only holds for identity encoding.
         if (
             content_length

@@ -5,7 +5,7 @@ from __future__ import annotations
 import urllib.parse
 from unittest.mock import MagicMock, patch
 
-import httpx
+import httpx2
 import pytest
 
 from docuware import errors
@@ -26,7 +26,7 @@ TOKEN_EP = f"{IDENTITY_URL}/connect/token"
 
 
 def _mock_get(responses):
-    """Return a side_effect for httpx.get that returns responses in order."""
+    """Return a side_effect for httpx2.get that returns responses in order."""
     call_count = {"n": 0}
 
     def side_effect(url, **kwargs):
@@ -34,13 +34,13 @@ def _mock_get(responses):
         call_count["n"] += 1
         if idx < len(responses):
             return responses[idx]
-        return httpx.Response(404)
+        return httpx2.Response(404)
 
     return side_effect
 
 
 def _make_info_resp(identity_url=IDENTITY_URL):
-    resp = MagicMock(spec=httpx.Response)
+    resp = MagicMock(spec=httpx2.Response)
     resp.status_code = 200
     resp.json.return_value = {"IdentityServiceUrl": identity_url}
     resp.raise_for_status = MagicMock()
@@ -48,7 +48,7 @@ def _make_info_resp(identity_url=IDENTITY_URL):
 
 
 def _make_oidc_resp(auth_ep=AUTH_EP, token_ep=TOKEN_EP):
-    resp = MagicMock(spec=httpx.Response)
+    resp = MagicMock(spec=httpx2.Response)
     resp.status_code = 200
     resp.json.return_value = {
         "authorization_endpoint": auth_ep,
@@ -224,7 +224,7 @@ class TestDiscoverOAuthEndpoints:
         oidc_resp = _make_oidc_resp()
 
         with patch(
-            "docuware.oauth.httpx.get",
+            "docuware.oauth.httpx2.get",
             side_effect=_mock_get([info_resp, oidc_resp]),
         ):
             result = discover_oauth_endpoints(DW_URL)
@@ -240,7 +240,7 @@ class TestDiscoverOAuthEndpoints:
         oidc_resp = _make_oidc_resp()
 
         with patch(
-            "docuware.oauth.httpx.get",
+            "docuware.oauth.httpx2.get",
             side_effect=_mock_get([info_resp, oidc_resp]),
         ):
             auth_ep, token_ep, identity_url = discover_oauth_endpoints(DW_URL)
@@ -261,7 +261,7 @@ class TestDiscoverOAuthEndpoints:
                 return info_resp
             return oidc_resp
 
-        with patch("docuware.oauth.httpx.get", side_effect=mock_get):
+        with patch("docuware.oauth.httpx2.get", side_effect=mock_get):
             discover_oauth_endpoints("acme")
 
         assert captured_urls[0] == (
@@ -280,7 +280,7 @@ class TestDiscoverOAuthEndpoints:
                 return info_resp
             return oidc_resp
 
-        with patch("docuware.oauth.httpx.get", side_effect=mock_get):
+        with patch("docuware.oauth.httpx2.get", side_effect=mock_get):
             discover_oauth_endpoints("https://acme.docuware.cloud")
 
         assert captured_urls[0] == (
@@ -297,7 +297,7 @@ class TestDiscoverOAuthEndpoints:
         )
 
         with patch(
-            "docuware.oauth.httpx.get",
+            "docuware.oauth.httpx2.get",
             side_effect=_mock_get([info_resp, oidc_resp]),
         ):
             result = discover_oauth_endpoints(DW_URL)
@@ -316,7 +316,7 @@ class TestDiscoverOAuthEndpoints:
         )
 
         with patch(
-            "docuware.oauth.httpx.get",
+            "docuware.oauth.httpx2.get",
             side_effect=_mock_get([info_resp, oidc_resp]),
         ):
             result = discover_oauth_endpoints("https://dw.example.com/DocuWare/Platform")
@@ -338,13 +338,13 @@ class TestDiscoverOAuthEndpoints:
                 return info_resp
             return oidc_resp
 
-        with patch("docuware.oauth.httpx.get", side_effect=mock_get):
+        with patch("docuware.oauth.httpx2.get", side_effect=mock_get):
             discover_oauth_endpoints(DW_URL)
 
         assert captured_kwargs.get("headers", {}).get("Accept") == "application/json"
 
     def test_passes_verify_false(self):
-        """verify=False should be forwarded to httpx.get calls."""
+        """verify=False should be forwarded to httpx2.get calls."""
         verify_values = []
         info_resp = _make_info_resp()
         oidc_resp = _make_oidc_resp()
@@ -355,13 +355,15 @@ class TestDiscoverOAuthEndpoints:
                 return info_resp
             return oidc_resp
 
-        with patch("docuware.oauth.httpx.get", side_effect=mock_get):
+        with patch("docuware.oauth.httpx2.get", side_effect=mock_get):
             discover_oauth_endpoints(DW_URL, verify=False)
 
         assert verify_values == [False, False]
 
     def test_raises_on_unreachable(self):
-        with patch("docuware.oauth.httpx.get", side_effect=httpx.ConnectError("refused")):
+        with patch(
+            "docuware.oauth.httpx2.get", side_effect=httpx2.ConnectError("refused")
+        ):
             with pytest.raises(RuntimeError, match="not reachable"):
                 discover_oauth_endpoints(DW_URL)
 
@@ -370,31 +372,33 @@ class TestDiscoverOAuthEndpoints:
         # RuntimeError for backwards compatibility
         from docuware import errors
 
-        with patch("docuware.oauth.httpx.get", side_effect=httpx.ConnectError("refused")):
+        with patch(
+            "docuware.oauth.httpx2.get", side_effect=httpx2.ConnectError("refused")
+        ):
             with pytest.raises(errors.DocuwareClientException):
                 discover_oauth_endpoints(DW_URL)
         assert issubclass(errors.OAuthDiscoveryError, RuntimeError)
 
     def test_raises_on_missing_identity_url(self):
-        info_resp = MagicMock(spec=httpx.Response)
+        info_resp = MagicMock(spec=httpx2.Response)
         info_resp.status_code = 200
         info_resp.json.return_value = {}  # no IdentityServiceUrl
         info_resp.raise_for_status = MagicMock()
 
-        with patch("docuware.oauth.httpx.get", return_value=info_resp):
+        with patch("docuware.oauth.httpx2.get", return_value=info_resp):
             with pytest.raises(RuntimeError, match="IdentityServiceUrl missing"):
                 discover_oauth_endpoints(DW_URL)
 
     def test_raises_on_missing_endpoints(self):
         info_resp = _make_info_resp()
-        oidc_resp = MagicMock(spec=httpx.Response)
+        oidc_resp = MagicMock(spec=httpx2.Response)
         oidc_resp.status_code = 200
         oidc_resp.json.return_value = {}  # no endpoints
         oidc_resp.raise_for_status = MagicMock()
 
         with (
             patch(
-                "docuware.oauth.httpx.get",
+                "docuware.oauth.httpx2.get",
                 side_effect=_mock_get([info_resp, oidc_resp]),
             ),
             pytest.raises(RuntimeError, match="Endpoints missing"),
@@ -407,7 +411,7 @@ class TestDiscoverOAuthEndpoints:
 
 class TestExchangePkceCode:
     def test_posts_correct_data(self):
-        mock_resp = MagicMock(spec=httpx.Response)
+        mock_resp = MagicMock(spec=httpx2.Response)
         mock_resp.status_code = 200
         mock_resp.json.return_value = {
             "access_token": "at_123",
@@ -416,7 +420,7 @@ class TestExchangePkceCode:
         }
         mock_resp.raise_for_status = MagicMock()
 
-        with patch("docuware.oauth.httpx.post", return_value=mock_resp) as mock_post:
+        with patch("docuware.oauth.httpx2.post", return_value=mock_resp) as mock_post:
             tokens = exchange_pkce_code(
                 code="auth_code",
                 code_verifier="verifier_xyz",
@@ -441,7 +445,7 @@ class TestExchangePkceCode:
         )
 
     def test_includes_client_secret_when_provided(self):
-        mock_resp = MagicMock(spec=httpx.Response)
+        mock_resp = MagicMock(spec=httpx2.Response)
         mock_resp.status_code = 200
         mock_resp.json.return_value = {
             "access_token": "at_123",
@@ -450,7 +454,7 @@ class TestExchangePkceCode:
         }
         mock_resp.raise_for_status = MagicMock()
 
-        with patch("docuware.oauth.httpx.post", return_value=mock_resp) as mock_post:
+        with patch("docuware.oauth.httpx2.post", return_value=mock_resp) as mock_post:
             tokens = exchange_pkce_code(
                 code="auth_code",
                 code_verifier="verifier_xyz",
@@ -467,12 +471,12 @@ class TestExchangePkceCode:
         assert posted_data["code_verifier"] == "verifier_xyz"
 
     def test_omits_client_secret_when_empty(self):
-        mock_resp = MagicMock(spec=httpx.Response)
+        mock_resp = MagicMock(spec=httpx2.Response)
         mock_resp.status_code = 200
         mock_resp.json.return_value = {"access_token": "at", "expires_in": 3600}
         mock_resp.raise_for_status = MagicMock()
 
-        with patch("docuware.oauth.httpx.post", return_value=mock_resp) as mock_post:
+        with patch("docuware.oauth.httpx2.post", return_value=mock_resp) as mock_post:
             exchange_pkce_code(
                 code="c",
                 code_verifier="v",
@@ -485,12 +489,12 @@ class TestExchangePkceCode:
         assert "client_secret" not in posted_data
 
     def test_passes_verify_false(self):
-        mock_resp = MagicMock(spec=httpx.Response)
+        mock_resp = MagicMock(spec=httpx2.Response)
         mock_resp.status_code = 200
         mock_resp.json.return_value = {"access_token": "at", "expires_in": 3600}
         mock_resp.raise_for_status = MagicMock()
 
-        with patch("docuware.oauth.httpx.post", return_value=mock_resp) as mock_post:
+        with patch("docuware.oauth.httpx2.post", return_value=mock_resp) as mock_post:
             exchange_pkce_code(
                 code="c",
                 code_verifier="v",
@@ -503,15 +507,15 @@ class TestExchangePkceCode:
         assert mock_post.call_args.kwargs.get("verify") is False
 
     def test_raises_account_error_on_400(self):
-        mock_resp = MagicMock(spec=httpx.Response)
+        mock_resp = MagicMock(spec=httpx2.Response)
         mock_resp.status_code = 400
-        mock_resp.raise_for_status.side_effect = httpx.HTTPStatusError(
+        mock_resp.raise_for_status.side_effect = httpx2.HTTPStatusError(
             "bad request",
             request=MagicMock(),
             response=mock_resp,
         )
 
-        with patch("docuware.oauth.httpx.post", return_value=mock_resp):
+        with patch("docuware.oauth.httpx2.post", return_value=mock_resp):
             with pytest.raises(errors.AccountError):
                 exchange_pkce_code(
                     code="bad",
@@ -522,16 +526,16 @@ class TestExchangePkceCode:
                 )
 
     def test_raises_http_error_on_500(self):
-        mock_resp = MagicMock(spec=httpx.Response)
+        mock_resp = MagicMock(spec=httpx2.Response)
         mock_resp.status_code = 500
-        mock_resp.raise_for_status.side_effect = httpx.HTTPStatusError(
+        mock_resp.raise_for_status.side_effect = httpx2.HTTPStatusError(
             "server error",
             request=MagicMock(),
             response=mock_resp,
         )
 
-        with patch("docuware.oauth.httpx.post", return_value=mock_resp):
-            with pytest.raises(httpx.HTTPStatusError):
+        with patch("docuware.oauth.httpx2.post", return_value=mock_resp):
+            with pytest.raises(httpx2.HTTPStatusError):
                 exchange_pkce_code(
                     code="bad",
                     code_verifier="v",

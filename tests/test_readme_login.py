@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 from unittest.mock import patch
 
-import httpx
+import httpx2
 import pytest
 
 from docuware import (
@@ -47,25 +47,25 @@ class Server:
         self.refresh_token = refresh_token
         self.refresh_verify: list[bool] = []
 
-    def handle(self, request: httpx.Request) -> httpx.Response:
+    def handle(self, request: httpx2.Request) -> httpx2.Response:
         assert request.url.host == HOST
         path = request.url.path
         if path.endswith("/IdentityServiceInfo"):
             identity = f"https://{HOST}/DocuWare/Identity"
-            return httpx.Response(200, json={"IdentityServiceUrl": identity})
+            return httpx2.Response(200, json={"IdentityServiceUrl": identity})
         if path.endswith("/openid-configuration"):
-            return httpx.Response(200, json={"token_endpoint": TOKEN_ENDPOINT})
+            return httpx2.Response(200, json={"token_endpoint": TOKEN_ENDPOINT})
         if path.endswith("/connect/token"):
-            return httpx.Response(200, json={"access_token": self.access_token})
+            return httpx2.Response(200, json={"access_token": self.access_token})
         if path == "/DocuWare/Platform":
             links = [{"rel": "organizations", "href": "/DocuWare/Platform/Organizations"}]
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"Version": "7.11", "Links": links, "Resources": []},
             )
         if request.headers.get("Authorization") != f"Bearer {self.access_token}":
-            return httpx.Response(401)
-        return httpx.Response(200, json={"Organization": [{"Id": "1", "Name": "Acme"}]})
+            return httpx2.Response(401)
+        return httpx2.Response(200, json={"Organization": [{"Id": "1", "Name": "Acme"}]})
 
     def refresh(
         self,
@@ -74,15 +74,15 @@ class Server:
         data: dict[str, Any],
         verify: bool,
         **_: Any,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         self.refresh_verify.append(verify)
-        request = httpx.Request("POST", url)
+        request = httpx2.Request("POST", url)
         if data["refresh_token"] != self.refresh_token:
-            return httpx.Response(400, json={"error": "invalid_grant"}, request=request)
+            return httpx2.Response(400, json={"error": "invalid_grant"}, request=request)
         self.access_token += "+"
         self.refresh_token += "+"
         tokens = {"access_token": self.access_token, "refresh_token": self.refresh_token}
-        return httpx.Response(200, json=tokens, request=request)
+        return httpx2.Response(200, json=tokens, request=request)
 
 
 @pytest.fixture
@@ -94,10 +94,10 @@ def server(monkeypatch):
 
     def init(self: DocuwareClient, *args: Any, **kwargs: Any) -> None:
         original(self, *args, **kwargs)
-        self.conn.session = httpx.Client(transport=httpx.MockTransport(srv.handle))
+        self.conn.session = httpx2.Client(transport=httpx2.MockTransport(srv.handle))
 
     monkeypatch.setattr(DocuwareClient, "__init__", init)
-    monkeypatch.setattr("docuware.auth.httpx.post", srv.refresh)
+    monkeypatch.setattr("docuware.auth.httpx2.post", srv.refresh)
     return srv
 
 

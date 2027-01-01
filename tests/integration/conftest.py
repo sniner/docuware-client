@@ -1,6 +1,6 @@
 import os
 
-import httpx
+import httpx2
 import pytest
 
 from docuware import DocuwareClientException, connect, default_credentials_file
@@ -13,7 +13,7 @@ def dw_client():
         pytest.skip("No credentials file — set up .credentials to run integration tests")
     try:
         return connect(credentials_file=cred_file, verify_certificate=False)
-    except (DocuwareClientException, httpx.TransportError) as e:
+    except (DocuwareClientException, httpx2.TransportError) as e:
         pytest.skip(f"Cannot connect to DocuWare: {e}")
 
 

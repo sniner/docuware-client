@@ -8,7 +8,7 @@ import unicodedata
 from types import SimpleNamespace
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from docuware import Document, DocuwareClient, structs, utils
@@ -75,12 +75,12 @@ def test_sanitize_filename_returns_nfc():
 def test_upload_sends_nfc_filename(tmp_path, from_path):
     bodies: list[bytes] = []
 
-    def upload(request: httpx.Request) -> httpx.Response:
+    def upload(request: httpx2.Request) -> httpx2.Response:
         bodies.append(request.read())
-        return httpx.Response(200, json={"Id": "1", "ContentType": "text/plain"})
+        return httpx2.Response(200, json={"Id": "1", "ContentType": "text/plain"})
 
     client = DocuwareClient("https://example.com")
-    client.conn.session = httpx.Client(transport=httpx.MockTransport(upload))
+    client.conn.session = httpx2.Client(transport=httpx2.MockTransport(upload))
     cabinet: Any = SimpleNamespace(organization=SimpleNamespace(client=client))
     doc = Document({"Id": "1", "Links": [{"rel": "files", "href": "/files"}]}, cabinet)
     path = tmp_path / f"{NFD}.txt"

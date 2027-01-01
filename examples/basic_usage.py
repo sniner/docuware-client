@@ -7,9 +7,9 @@ from docuware import JsonFileCredentialStore, connect
 # Setup logging to see what's happening
 logging.basicConfig(level=logging.INFO, stream=sys.stderr)
 
-# Suppress verbose logging from httpx and httpcore
-logging.getLogger("httpx").setLevel(logging.WARNING)
-logging.getLogger("httpcore").setLevel(logging.WARNING)
+# Suppress verbose logging from httpx2 and httpcore2
+logging.getLogger("httpx2").setLevel(logging.WARNING)
+logging.getLogger("httpcore2").setLevel(logging.WARNING)
 
 
 def main():

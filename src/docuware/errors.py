@@ -4,7 +4,7 @@ import contextlib
 import functools
 from collections.abc import Iterator
 
-import httpx
+import httpx2
 
 __all__ = [
     "AccountError",
@@ -73,16 +73,16 @@ class ResourceNotFoundError(ResourceError):
     pass
 
 
-class TokenRequestError(ResourceError, httpx.HTTPStatusError):
+class TokenRequestError(ResourceError, httpx2.HTTPStatusError):
     """The identity service answered a token request with an unexpected status.
 
-    Also an httpx.HTTPStatusError, which these requests used to raise.
+    Also an httpx2.HTTPStatusError, which these requests used to raise.
     """
 
-    def __init__(self, cause: httpx.HTTPStatusError):
+    def __init__(self, cause: httpx2.HTTPStatusError):
         status_code = cause.response.status_code
         message = f"Token request failed: HTTP {status_code}"
-        httpx.HTTPStatusError.__init__(
+        httpx2.HTTPStatusError.__init__(
             self,
             message,
             request=cause.request,
@@ -93,17 +93,17 @@ class TokenRequestError(ResourceError, httpx.HTTPStatusError):
         self.server_message = None
 
 
-class ConnectionFailedError(DocuwareClientException, httpx.TransportError):
+class ConnectionFailedError(DocuwareClientException, httpx2.TransportError):
     """No usable answer from the server: unreachable, connection lost, or timeout.
 
-    Also an instance of the httpx exception that caused it, for example
-    httpx.ConnectTimeout, so handlers for httpx exceptions keep working.
+    Also an instance of the httpx2 exception that caused it, for example
+    httpx2.ConnectTimeout, so handlers for httpx2 exceptions keep working.
     """
 
 
 @functools.cache
 def _connection_failed_class(
-    cause: type[httpx.TransportError],
+    cause: type[httpx2.TransportError],
 ) -> type[ConnectionFailedError]:
     if issubclass(ConnectionFailedError, cause):
         return ConnectionFailedError
@@ -116,10 +116,10 @@ def _connection_failed_class(
 
 @contextlib.contextmanager
 def translate_transport_errors(url: str) -> Iterator[None]:
-    """Raise :class:`ConnectionFailedError` instead of httpx.TransportError."""
+    """Raise :class:`ConnectionFailedError` instead of httpx2.TransportError."""
     try:
         yield
-    except httpx.TransportError as exc:
+    except httpx2.TransportError as exc:
         error = _connection_failed_class(type(exc))(
             str(exc) or type(exc).__name__,
             url=url,

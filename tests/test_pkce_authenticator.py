@@ -7,7 +7,7 @@ import time
 import urllib.parse
 from unittest.mock import MagicMock, patch
 
-import httpx
+import httpx2
 import pytest
 
 from docuware import errors, oauth
@@ -19,7 +19,9 @@ BASE = "https://dw.example.com"
 
 def _conn():
     c = Connection(BASE)
-    c.session = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(404)))
+    c.session = httpx2.Client(
+        transport=httpx2.MockTransport(lambda r: httpx2.Response(404))
+    )
     return c
 
 
@@ -76,7 +78,7 @@ def test_authenticate_calls_token_endpoint_and_rotates():
         token_endpoint="https://login.example/token",
     )
     conn = _conn()
-    with patch("docuware.auth.httpx.post", return_value=_refresh_response()) as post:
+    with patch("docuware.auth.httpx2.post", return_value=_refresh_response()) as post:
         auth.authenticate(conn)
     post.assert_called_once()
     sent_data = post.call_args.kwargs.get("data") or post.call_args[0][-1]
@@ -98,7 +100,7 @@ def test_authenticate_passes_client_secret_for_confidential_client():
         refresh_token="old_rt",
         token_endpoint="https://login.example/token",
     )
-    with patch("docuware.auth.httpx.post", return_value=_refresh_response()) as post:
+    with patch("docuware.auth.httpx2.post", return_value=_refresh_response()) as post:
         auth.authenticate(_conn())
     sent_data = post.call_args.kwargs.get("data")
     assert sent_data is not None
@@ -114,7 +116,7 @@ def test_authenticate_invokes_on_token_refresh_with_bundle():
         token_endpoint="https://login.example/token",
         on_token_refresh=lambda b: captured.append(b),
     )
-    with patch("docuware.auth.httpx.post", return_value=_refresh_response()):
+    with patch("docuware.auth.httpx2.post", return_value=_refresh_response()):
         auth.authenticate(_conn())
     assert len(captured) == 1
     bundle = captured[0]
@@ -137,7 +139,7 @@ def test_authenticate_raises_when_no_refresh_token():
 def test_authenticate_400_means_revoked():
     err_response = MagicMock()
     err_response.status_code = 400
-    http_error = httpx.HTTPStatusError("400", request=MagicMock(), response=err_response)
+    http_error = httpx2.HTTPStatusError("400", request=MagicMock(), response=err_response)
 
     def _raise():
         raise http_error
@@ -151,7 +153,7 @@ def test_authenticate_400_means_revoked():
         refresh_token="rt",
         token_endpoint="https://login.example/token",
     )
-    with patch("docuware.auth.httpx.post", return_value=bad):
+    with patch("docuware.auth.httpx2.post", return_value=bad):
         with pytest.raises(errors.AccountError, match="Refresh token expired or revoked"):
             auth.authenticate(_conn())
 

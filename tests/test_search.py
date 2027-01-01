@@ -1,7 +1,7 @@
 import json as _json
 import unittest
 
-import httpx
+import httpx2
 
 from docuware import DocuwareClient, Operation
 from docuware.errors import SearchConditionError
@@ -12,22 +12,22 @@ class TestSearchFlow(unittest.TestCase):
         self.client = DocuwareClient("https://example.com")
         self.captured_bodies: list = []
 
-        def handler(request: httpx.Request):
+        def handler(request: httpx2.Request):
             path = request.url.path
             if path == "/DocuWare/Platform/Home/IdentityServiceInfo":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"IdentityServiceUrl": "https://example.com/DocuWare/Identity"},
                 )
             elif path == "/DocuWare/Identity/.well-known/openid-configuration":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"token_endpoint": "/DocuWare/Identity/connect/token"},
                 )
             elif path == "/DocuWare/Identity/connect/token":
-                return httpx.Response(200, json={"access_token": "mock_token"})
+                return httpx2.Response(200, json={"access_token": "mock_token"})
             elif path == "/DocuWare/Platform":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={
                         "Links": [
@@ -41,7 +41,7 @@ class TestSearchFlow(unittest.TestCase):
                     },
                 )
             elif path == "/DocuWare/Platform/Organizations":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={
                         "Organization": [
@@ -59,7 +59,7 @@ class TestSearchFlow(unittest.TestCase):
                     },
                 )
             elif path == "/DocuWare/Platform/Organizations/1/FileCabinets":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={
                         "FileCabinet": [
@@ -77,7 +77,7 @@ class TestSearchFlow(unittest.TestCase):
                     },
                 )
             elif "/Dialogs" in path and "fc1" in path and not path.endswith("dlg1"):
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={
                         "Dialog": [
@@ -98,7 +98,7 @@ class TestSearchFlow(unittest.TestCase):
                     },
                 )
             elif path.endswith("/dlg1"):
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={
                         "Fields": [
@@ -129,7 +129,7 @@ class TestSearchFlow(unittest.TestCase):
                     self.captured_bodies.append(_json.loads(request.content.decode()))
                 except Exception:
                     self.captured_bodies.append(None)
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={
                         "Count": {"Value": 1},
@@ -150,7 +150,7 @@ class TestSearchFlow(unittest.TestCase):
                     },
                 )
             elif "/Documents/doc1" in path:
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={
                         "Id": "doc1",
@@ -163,9 +163,9 @@ class TestSearchFlow(unittest.TestCase):
                         ],
                     },
                 )
-            return httpx.Response(404)
+            return httpx2.Response(404)
 
-        self.client.conn.session = httpx.Client(transport=httpx.MockTransport(handler))
+        self.client.conn.session = httpx2.Client(transport=httpx2.MockTransport(handler))
 
     def _dlg(self):
         """Log in and return a ready-to-use SearchDialog."""

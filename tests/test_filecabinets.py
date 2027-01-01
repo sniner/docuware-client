@@ -2,7 +2,7 @@ import unittest
 from typing import cast
 from unittest.mock import MagicMock
 
-import httpx
+import httpx2
 
 from docuware import Basket, DocuwareClient, FileCabinet
 from docuware.organization import Organization
@@ -13,36 +13,36 @@ class TestFileCabinetOperations(unittest.TestCase):
     def setUp(self):
         self.client = DocuwareClient("https://example.com")
 
-        def handler(request: httpx.Request):
+        def handler(request: httpx2.Request):
             if request.url.path == "/DocuWare/Platform/Home/IdentityServiceInfo":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"IdentityServiceUrl": "https://example.com/DocuWare/Identity"},
                 )
             elif (
                 request.url.path == "/DocuWare/Identity/.well-known/openid-configuration"
             ):
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"token_endpoint": "/DocuWare/Identity/connect/token"},
                 )
             elif request.url.path == "/DocuWare/Identity/connect/token":
-                return httpx.Response(200, json={"access_token": "mock_token"})
+                return httpx2.Response(200, json={"access_token": "mock_token"})
             elif request.url.path == "/DocuWare/Platform":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"Links": [], "Resources": [], "Version": "7.10"},
                 )
             elif "/Documents" in request.url.path and request.method == "POST":
                 # Entry creation / Upload
                 # Return a minimal document structure
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"Id": "123", "Title": "Test Doc", "Links": []},
                 )
-            return httpx.Response(404)
+            return httpx2.Response(404)
 
-        self.client.conn.session = httpx.Client(transport=httpx.MockTransport(handler))
+        self.client.conn.session = httpx2.Client(transport=httpx2.MockTransport(handler))
         self.client.login("user", "pass")
 
     def test_create_document(self):
@@ -140,28 +140,28 @@ class TestGetDocument(unittest.TestCase):
     def setUp(self):
         self.client = DocuwareClient("https://example.com")
 
-        def handler(request: httpx.Request):
+        def handler(request: httpx2.Request):
             if request.url.path == "/DocuWare/Platform/Home/IdentityServiceInfo":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"IdentityServiceUrl": "https://example.com/DocuWare/Identity"},
                 )
             elif (
                 request.url.path == "/DocuWare/Identity/.well-known/openid-configuration"
             ):
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"token_endpoint": "/DocuWare/Identity/connect/token"},
                 )
             elif request.url.path == "/DocuWare/Identity/connect/token":
-                return httpx.Response(200, json={"access_token": "mock_token"})
+                return httpx2.Response(200, json={"access_token": "mock_token"})
             elif request.url.path == "/DocuWare/Platform":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"Links": [], "Resources": [], "Version": "7.10"},
                 )
             elif request.url.path == "/DocuWare/Platform/FileCabinets/fc1/Documents/42":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={
                         "Id": "42",
@@ -174,9 +174,9 @@ class TestGetDocument(unittest.TestCase):
                         ],
                     },
                 )
-            return httpx.Response(404)
+            return httpx2.Response(404)
 
-        self.client.conn.session = httpx.Client(transport=httpx.MockTransport(handler))
+        self.client.conn.session = httpx2.Client(transport=httpx2.MockTransport(handler))
         self.client.login("user", "pass")
 
     def test_get_document_by_id(self):

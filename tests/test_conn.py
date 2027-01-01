@@ -3,7 +3,7 @@ from __future__ import annotations
 import gzip
 from unittest.mock import MagicMock, patch
 
-import httpx
+import httpx2
 import pytest
 
 from docuware import errors
@@ -15,7 +15,7 @@ BASE = "https://dw.example.com"
 
 def _conn(handler):
     c = Connection(BASE)
-    c.session = httpx.Client(transport=httpx.MockTransport(handler))
+    c.session = httpx2.Client(transport=httpx2.MockTransport(handler))
     return c
 
 
@@ -25,19 +25,19 @@ def _auth_handler(token_status=200, token_body=None):
     def handler(req):
         path = req.url.path
         if "/IdentityServiceInfo" in path:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"IdentityServiceUrl": f"{BASE}/DocuWare/Identity"},
             )
         if "openid-configuration" in path:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"token_endpoint": "/DocuWare/Identity/connect/token"},
             )
         if "/connect/token" in path:
             body = token_body if token_body is not None else {"access_token": "tok"}
-            return httpx.Response(token_status, json=body)
-        return httpx.Response(404)
+            return httpx2.Response(token_status, json=body)
+        return httpx2.Response(404)
 
     return handler
 
@@ -48,21 +48,21 @@ def _auth_handler(token_status=200, token_body=None):
 def test_server_message_returns_none_on_non_json():
     from docuware.conn import _server_message
 
-    resp = httpx.Response(500, content=b"plain error text")
+    resp = httpx2.Response(500, content=b"plain error text")
     assert _server_message(resp) is None
 
 
 def test_server_message_extracts_message():
     from docuware.conn import _server_message
 
-    resp = httpx.Response(500, json={"Message": "Not found"})
+    resp = httpx2.Response(500, json={"Message": "Not found"})
     assert _server_message(resp) == "Not found"
 
 
 def test_server_message_returns_none_when_no_message_key():
     from docuware.conn import _server_message
 
-    resp = httpx.Response(500, json={"Code": 42})
+    resp = httpx2.Response(500, json={"Code": 42})
     assert _server_message(resp) is None
 
 
@@ -71,7 +71,7 @@ def test_server_message_returns_none_when_no_message_key():
 
 def test_bearer_auth_sets_authorization_header():
     auth = BearerAuth("mytoken")
-    request = httpx.Request("GET", "https://example.com/")
+    request = httpx2.Request("GET", "https://example.com/")
     flow = auth.auth_flow(request)
     req = next(flow)
     assert req.headers["Authorization"] == "Bearer mytoken"
@@ -81,14 +81,14 @@ def test_bearer_auth_sets_authorization_header():
 
 
 def test_authenticator_get_raises_resource_error_on_non_200():
-    conn = _conn(lambda req: httpx.Response(500, json={"Message": "server error"}))
+    conn = _conn(lambda req: httpx2.Response(500, json={"Message": "server error"}))
     auth = PasswordGrantAuthenticator("u", "p")
     with pytest.raises(errors.ResourceError):
         auth._get(conn, "/some/path")
 
 
 def test_authenticator_post_raises_resource_error_on_non_200():
-    conn = _conn(lambda req: httpx.Response(401))
+    conn = _conn(lambda req: httpx2.Response(401))
     auth = PasswordGrantAuthenticator("u", "p")
     with pytest.raises(errors.ResourceError):
         auth._post(conn, "/some/path")
@@ -124,7 +124,7 @@ def test_oauth2_login_sets_session_auth():
 
 def test_oauth2_logoff_clears_token():
     conn = Connection(BASE)
-    conn.session = httpx.Client()
+    conn.session = httpx2.Client()
     auth = PasswordGrantAuthenticator("user", "pass")
     auth.token = "existing_token"
     auth._apply_access_token(conn, auth.token)
@@ -136,7 +136,7 @@ def test_oauth2_logoff_clears_token():
 
 def test_oauth2_logoff_noop_when_no_token():
     conn = Connection(BASE)
-    conn.session = httpx.Client()
+    conn.session = httpx2.Client()
     auth = PasswordGrantAuthenticator("user", "pass")
     auth.token = None
     auth.logoff(conn)  # must not raise
@@ -177,23 +177,23 @@ def test_request_retries_on_401():
     def handler(req):
         path = req.url.path
         if "/IdentityServiceInfo" in path:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"IdentityServiceUrl": f"{BASE}/DocuWare/Identity"},
             )
         if "openid-configuration" in path:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"token_endpoint": "/DocuWare/Identity/connect/token"},
             )
         if "/connect/token" in path:
-            return httpx.Response(200, json={"access_token": "new_tok"})
+            return httpx2.Response(200, json={"access_token": "new_tok"})
         if path == "/DocuWare/Platform/protected":
             protected_calls["n"] += 1
             if protected_calls["n"] == 1:
-                return httpx.Response(401)
-            return httpx.Response(200, json={})
-        return httpx.Response(404)
+                return httpx2.Response(401)
+            return httpx2.Response(200, json={})
+        return httpx2.Response(404)
 
     conn = _conn(handler)
     conn.authenticator = PasswordGrantAuthenticator("user", "pass")
@@ -208,23 +208,23 @@ def _upload_retry_handler(uploads):
     def handler(req):
         path = req.url.path
         if "/IdentityServiceInfo" in path:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"IdentityServiceUrl": f"{BASE}/DocuWare/Identity"},
             )
         if "openid-configuration" in path:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"token_endpoint": "/DocuWare/Identity/connect/token"},
             )
         if "/connect/token" in path:
-            return httpx.Response(200, json={"access_token": "new_tok"})
+            return httpx2.Response(200, json={"access_token": "new_tok"})
         if path == "/DocuWare/Platform/upload":
             uploads.append(req.read())
             if len(uploads) == 1:
-                return httpx.Response(401)
-            return httpx.Response(200, json={})
-        return httpx.Response(404)
+                return httpx2.Response(401)
+            return httpx2.Response(200, json={})
+        return httpx2.Response(404)
 
     return handler
 
@@ -278,7 +278,7 @@ def test_request_does_not_retry_with_unrewindable_stream():
 
 @pytest.mark.parametrize("status", [404, 500, 403])
 def test_get_raises_resource_error_on_non_200(status):
-    conn = _conn(lambda req: httpx.Response(status, json={"Message": "oops"}))
+    conn = _conn(lambda req: httpx2.Response(status, json={"Message": "oops"}))
     with pytest.raises(errors.ResourceError) as exc_info:
         conn.get("/path")
     assert exc_info.value.status_code == status
@@ -286,19 +286,19 @@ def test_get_raises_resource_error_on_non_200(status):
 
 @pytest.mark.parametrize("verb", ["get", "post", "put", "delete"])
 def test_all_verbs_raise_resource_not_found_on_404(verb):
-    conn = _conn(lambda req: httpx.Response(404, json={"Message": "gone"}))
+    conn = _conn(lambda req: httpx2.Response(404, json={"Message": "gone"}))
     with pytest.raises(errors.ResourceNotFoundError):
         getattr(conn, verb)("/path")
 
 
 def test_get_includes_server_message_in_error():
-    conn = _conn(lambda req: httpx.Response(404, json={"Message": "Doc not found"}))
+    conn = _conn(lambda req: httpx2.Response(404, json={"Message": "Doc not found"}))
     with pytest.raises(errors.ResourceError, match="Doc not found"):
         conn.get("/path")
 
 
 def test_get_text_returns_text():
-    conn = _conn(lambda req: httpx.Response(200, text="hello"))
+    conn = _conn(lambda req: httpx2.Response(200, text="hello"))
     assert conn.get_text("/path") == "hello"
 
 
@@ -307,19 +307,19 @@ def test_get_text_returns_text():
 
 @pytest.mark.parametrize("status", [400, 500])
 def test_post_raises_resource_error_on_non_200(status):
-    conn = _conn(lambda req: httpx.Response(status, json={"Message": "POST failed"}))
+    conn = _conn(lambda req: httpx2.Response(status, json={"Message": "POST failed"}))
     with pytest.raises(errors.ResourceError):
         conn.post("/path", json={"x": 1})
 
 
 def test_post_json_returns_parsed_response():
-    conn = _conn(lambda req: httpx.Response(200, json={"Result": "ok"}))
+    conn = _conn(lambda req: httpx2.Response(200, json={"Result": "ok"}))
     result = conn.post_json("/path", json={"foo": "bar"})
     assert result.get("Result") == "ok"
 
 
 def test_post_text_returns_string():
-    conn = _conn(lambda req: httpx.Response(200, text="created\n"))
+    conn = _conn(lambda req: httpx2.Response(200, text="created\n"))
     assert conn.post_text("/path") == "created\n"
 
 
@@ -328,18 +328,18 @@ def test_post_text_returns_string():
 
 @pytest.mark.parametrize("status", [404, 500])
 def test_put_raises_resource_error_on_non_200(status):
-    conn = _conn(lambda req: httpx.Response(status))
+    conn = _conn(lambda req: httpx2.Response(status))
     with pytest.raises(errors.ResourceError):
         conn.put("/path", json={"x": 1})
 
 
 def test_put_json_returns_parsed_response():
-    conn = _conn(lambda req: httpx.Response(200, json={"Updated": True}))
+    conn = _conn(lambda req: httpx2.Response(200, json={"Updated": True}))
     assert conn.put_json("/path", json={"field": "value"}).get("Updated") is True
 
 
 def test_put_text_returns_string():
-    conn = _conn(lambda req: httpx.Response(200, text="ok"))
+    conn = _conn(lambda req: httpx2.Response(200, text="ok"))
     assert conn.put_text("/path") == "ok"
 
 
@@ -348,7 +348,7 @@ def test_put_text_returns_string():
 
 @pytest.mark.parametrize("status", [404, 500])
 def test_delete_raises_resource_error_on_non_200(status):
-    conn = _conn(lambda req: httpx.Response(status))
+    conn = _conn(lambda req: httpx2.Response(status))
     with pytest.raises(errors.ResourceError):
         conn.delete("/path")
 
@@ -358,7 +358,7 @@ def test_delete_raises_resource_error_on_non_200(status):
 
 def test_get_bytes_success():
     def handler(req):
-        return httpx.Response(
+        return httpx2.Response(
             200,
             content=b"PDF data",
             headers={
@@ -375,7 +375,7 @@ def test_get_bytes_success():
 
 def test_get_bytes_uses_unknown_bin_when_no_filename():
     def handler(req):
-        return httpx.Response(
+        return httpx2.Response(
             200,
             content=b"data",
             headers={"Content-Type": "application/octet-stream"},
@@ -389,7 +389,7 @@ def test_get_bytes_sanitizes_server_supplied_filename():
     # A hostile server must not be able to steer the filename outside the
     # target directory via path separators in Content-Disposition.
     def handler(req):
-        return httpx.Response(
+        return httpx2.Response(
             200,
             content=b"data",
             headers={
@@ -409,7 +409,7 @@ def test_get_bytes_sanitizes_server_supplied_filename():
 def test_get_bytes_returns_encoded_filename(encoded, expected):
     def handler(req):
         disposition = f"attachment; filename=Gr__e.pdf; filename*=UTF-8''{encoded}"
-        return httpx.Response(
+        return httpx2.Response(
             200,
             content=b"x",
             headers={"Content-Disposition": disposition},
@@ -420,7 +420,7 @@ def test_get_bytes_returns_encoded_filename(encoded, expected):
 
 def test_get_bytes_raises_on_content_length_mismatch():
     def handler(req):
-        return httpx.Response(
+        return httpx2.Response(
             200,
             content=b"short",
             headers={"Content-Type": "application/pdf", "Content-Length": "9999"},
@@ -431,12 +431,12 @@ def test_get_bytes_raises_on_content_length_mismatch():
 
 
 def test_get_bytes_accepts_compressed_response():
-    # httpx decompresses the body, so its length differs from the
+    # httpx2 decompresses the body, so its length differs from the
     # Content-Length header (wire size); this must not raise.
     body = gzip.compress(b"PDF data")
 
     def handler(req):
-        return httpx.Response(
+        return httpx2.Response(
             200,
             content=body,
             headers={
@@ -451,14 +451,14 @@ def test_get_bytes_accepts_compressed_response():
 
 
 def test_get_bytes_raises_resource_not_found_on_404():
-    conn = _conn(lambda req: httpx.Response(404, json={"Message": "Not found"}))
+    conn = _conn(lambda req: httpx2.Response(404, json={"Message": "Not found"}))
     with pytest.raises(errors.ResourceNotFoundError):
         conn.get_bytes("/file")
 
 
 def test_get_bytes_raises_resource_error_on_server_error():
     # Non-404 failures must not masquerade as "not found"
-    conn = _conn(lambda req: httpx.Response(500, json={"Message": "Boom"}))
+    conn = _conn(lambda req: httpx2.Response(500, json={"Message": "Boom"}))
     with pytest.raises(errors.ResourceError) as excinfo:
         conn.get_bytes("/file")
     assert not isinstance(excinfo.value, errors.ResourceNotFoundError)
@@ -485,17 +485,17 @@ def _token_conn(refresh_handler):
         # For protected resources, check bearer token
         auth_header = req.headers.get("Authorization", "")
         if "at_initial" in auth_header or "at_refreshed" in auth_header:
-            return httpx.Response(200, json={"ok": True})
-        return httpx.Response(401)
+            return httpx2.Response(200, json={"ok": True})
+        return httpx2.Response(401)
 
-    c.session = httpx.Client(transport=httpx.MockTransport(handler))
+    c.session = httpx2.Client(transport=httpx2.MockTransport(handler))
     auth.login(c)
     return c, auth
 
 
 def test_token_auth_login_sets_bearer():
     c = Connection(BASE)
-    c.session = httpx.Client()
+    c.session = httpx2.Client()
     auth = TokenAuthenticator(
         access_token="at_123",
         refresh_token="rt_456",
@@ -509,7 +509,7 @@ def test_token_auth_login_sets_bearer():
 
 def test_token_auth_logoff_clears_auth():
     c = Connection(BASE)
-    c.session = httpx.Client()
+    c.session = httpx2.Client()
     auth = TokenAuthenticator(
         access_token="at_123",
         refresh_token="rt_456",
@@ -522,7 +522,7 @@ def test_token_auth_logoff_clears_auth():
     assert c.session.auth is None
 
 
-@patch("docuware.auth.httpx.post")
+@patch("docuware.auth.httpx2.post")
 def test_token_auth_authenticate_refreshes_token(mock_post):
     mock_post.return_value = MagicMock(
         status_code=200,
@@ -536,7 +536,7 @@ def test_token_auth_authenticate_refreshes_token(mock_post):
     )
     mock_post.return_value.raise_for_status = MagicMock()
 
-    c, auth = _token_conn(lambda req: httpx.Response(404))
+    c, auth = _token_conn(lambda req: httpx2.Response(404))
     auth.authenticate(c)
     assert auth.access_token == "at_refreshed"
     assert auth.refresh_token == "rt_refreshed"
@@ -554,7 +554,7 @@ def test_token_auth_authenticate_refreshes_token(mock_post):
     )
 
 
-@patch("docuware.auth.httpx.post")
+@patch("docuware.auth.httpx2.post")
 def test_token_auth_authenticate_keeps_old_refresh_if_not_rotated(mock_post):
     mock_post.return_value = MagicMock(
         status_code=200,
@@ -567,13 +567,13 @@ def test_token_auth_authenticate_keeps_old_refresh_if_not_rotated(mock_post):
     )
     mock_post.return_value.raise_for_status = MagicMock()
 
-    c, auth = _token_conn(lambda req: httpx.Response(404))
+    c, auth = _token_conn(lambda req: httpx2.Response(404))
     auth.authenticate(c)
     assert auth.access_token == "at_refreshed"
     assert auth.refresh_token == "rt_initial"  # unchanged
 
 
-@patch("docuware.auth.httpx.post")
+@patch("docuware.auth.httpx2.post")
 def test_token_auth_authenticate_calls_on_token_refresh_callback(mock_post):
     mock_post.return_value = MagicMock(
         status_code=200,
@@ -593,7 +593,7 @@ def test_token_auth_authenticate_calls_on_token_refresh_callback(mock_post):
         callback_data.update(tokens)
 
     c = Connection(BASE)
-    c.session = httpx.Client()
+    c.session = httpx2.Client()
     auth = TokenAuthenticator(
         access_token="at_old",
         refresh_token="rt_old",
@@ -607,10 +607,10 @@ def test_token_auth_authenticate_calls_on_token_refresh_callback(mock_post):
     assert callback_data["refresh_token"] == "rt_new"
 
 
-@patch("docuware.auth.httpx.post")
+@patch("docuware.auth.httpx2.post")
 def test_token_auth_authenticate_400_raises_account_error(mock_post):
     mock_resp = MagicMock(status_code=400)
-    mock_resp.raise_for_status.side_effect = httpx.HTTPStatusError(
+    mock_resp.raise_for_status.side_effect = httpx2.HTTPStatusError(
         "bad request",
         request=MagicMock(),
         response=mock_resp,
@@ -618,15 +618,15 @@ def test_token_auth_authenticate_400_raises_account_error(mock_post):
     mock_resp.response = mock_resp
     mock_post.return_value = mock_resp
 
-    c, auth = _token_conn(lambda req: httpx.Response(404))
+    c, auth = _token_conn(lambda req: httpx2.Response(404))
     with pytest.raises(errors.AccountError, match="Refresh token expired"):
         auth.authenticate(c)
 
 
-@patch("docuware.auth.httpx.post")
+@patch("docuware.auth.httpx2.post")
 def test_token_auth_authenticate_500_raises_http_error(mock_post):
     mock_resp = MagicMock(status_code=500)
-    mock_resp.raise_for_status.side_effect = httpx.HTTPStatusError(
+    mock_resp.raise_for_status.side_effect = httpx2.HTTPStatusError(
         "server error",
         request=MagicMock(),
         response=mock_resp,
@@ -634,12 +634,12 @@ def test_token_auth_authenticate_500_raises_http_error(mock_post):
     mock_resp.response = mock_resp
     mock_post.return_value = mock_resp
 
-    c, auth = _token_conn(lambda req: httpx.Response(404))
-    with pytest.raises(httpx.HTTPStatusError):
+    c, auth = _token_conn(lambda req: httpx2.Response(404))
+    with pytest.raises(httpx2.HTTPStatusError):
         auth.authenticate(c)
 
 
-@patch("docuware.auth.httpx.post")
+@patch("docuware.auth.httpx2.post")
 def test_token_auth_authenticate_sends_client_secret(mock_post):
     mock_post.return_value = MagicMock(
         status_code=200,
@@ -653,7 +653,7 @@ def test_token_auth_authenticate_sends_client_secret(mock_post):
     mock_post.return_value.raise_for_status = MagicMock()
 
     c = Connection(BASE)
-    c.session = httpx.Client()
+    c.session = httpx2.Client()
     auth = TokenAuthenticator(
         access_token="at_old",
         refresh_token="rt_old",
@@ -676,7 +676,7 @@ def test_token_auth_authenticate_sends_client_secret(mock_post):
     )
 
 
-@patch("docuware.auth.httpx.post")
+@patch("docuware.auth.httpx2.post")
 def test_token_auth_authenticate_omits_client_secret_when_empty(mock_post):
     mock_post.return_value = MagicMock(
         status_code=200,
@@ -685,7 +685,7 @@ def test_token_auth_authenticate_omits_client_secret_when_empty(mock_post):
     mock_post.return_value.raise_for_status = MagicMock()
 
     c = Connection(BASE)
-    c.session = httpx.Client()
+    c.session = httpx2.Client()
     auth = TokenAuthenticator(
         access_token="at_old",
         refresh_token="rt_old",
@@ -700,7 +700,7 @@ def test_token_auth_authenticate_omits_client_secret_when_empty(mock_post):
     assert "client_secret" not in called_data
 
 
-@patch("docuware.auth.httpx.post")
+@patch("docuware.auth.httpx2.post")
 def test_token_auth_authenticate_missing_access_token_raises_account_error(mock_post):
     mock_post.return_value = MagicMock(
         status_code=200,
@@ -708,12 +708,12 @@ def test_token_auth_authenticate_missing_access_token_raises_account_error(mock_
     )
     mock_post.return_value.raise_for_status = MagicMock()
 
-    c, auth = _token_conn(lambda req: httpx.Response(404))
+    c, auth = _token_conn(lambda req: httpx2.Response(404))
     with pytest.raises(errors.AccountError, match="No access token"):
         auth.authenticate(c)
 
 
-@patch("docuware.auth.httpx.post")
+@patch("docuware.auth.httpx2.post")
 def test_token_auth_authenticate_passes_verify_false(mock_post):
     mock_post.return_value = MagicMock(
         status_code=200,
@@ -722,7 +722,7 @@ def test_token_auth_authenticate_passes_verify_false(mock_post):
     mock_post.return_value.raise_for_status = MagicMock()
 
     c = Connection(BASE)
-    c.session = httpx.Client()
+    c.session = httpx2.Client()
     auth = TokenAuthenticator(
         access_token="at_old",
         refresh_token="rt_old",

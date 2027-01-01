@@ -1,11 +1,11 @@
-"""Errors below HTTP are library exceptions and still httpx exceptions."""
+"""Errors below HTTP are library exceptions and still httpx2 exceptions."""
 
 from __future__ import annotations
 
 import sys
 from unittest.mock import patch
 
-import httpx
+import httpx2
 import pytest
 
 from docuware import (
@@ -22,23 +22,23 @@ from docuware.cli import dw as cli
 
 BASE = "https://dw.example.com"
 CAUSES = [
-    httpx.ConnectError,
-    httpx.ConnectTimeout,
-    httpx.ReadTimeout,
-    httpx.RemoteProtocolError,
-    httpx.TransportError,
+    httpx2.ConnectError,
+    httpx2.ConnectTimeout,
+    httpx2.ReadTimeout,
+    httpx2.RemoteProtocolError,
+    httpx2.TransportError,
 ]
 
 
 def _client(handler) -> DocuwareClient:
     client = DocuwareClient(BASE)
-    client.conn.session = httpx.Client(transport=httpx.MockTransport(handler))
+    client.conn.session = httpx2.Client(transport=httpx2.MockTransport(handler))
     return client
 
 
 @pytest.mark.parametrize("cause", CAUSES)
 def test_request_error_has_both_types(cause):
-    def fail(request: httpx.Request) -> httpx.Response:
+    def fail(request: httpx2.Request) -> httpx2.Response:
         raise cause("broken", request=request)
 
     with pytest.raises(ConnectionFailedError, match="broken") as exc:
@@ -51,8 +51,8 @@ def test_request_error_has_both_types(cause):
 
 
 def test_error_without_message_names_the_cause():
-    def fail(request: httpx.Request) -> httpx.Response:
-        raise httpx.ReadTimeout("")
+    def fail(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ReadTimeout("")
 
     with pytest.raises(ConnectionFailedError, match="ReadTimeout"):
         _client(fail).conn.get("/x")
@@ -75,18 +75,18 @@ def _exchange() -> None:
 
 @pytest.mark.parametrize("call", [_refresh, _exchange])
 def test_token_endpoint_unreachable(call):
-    with patch("httpx.post", side_effect=httpx.ConnectError("refused")):
+    with patch("httpx2.post", side_effect=httpx2.ConnectError("refused")):
         with pytest.raises(ConnectionFailedError, match="refused"):
             call()
 
 
 @pytest.mark.parametrize("call", [_refresh, _exchange])
 def test_token_endpoint_server_error(call):
-    answer = httpx.Response(503, request=httpx.Request("POST", f"{BASE}/token"))
-    with patch("httpx.post", return_value=answer):
+    answer = httpx2.Response(503, request=httpx2.Request("POST", f"{BASE}/token"))
+    with patch("httpx2.post", return_value=answer):
         with pytest.raises(TokenRequestError, match="HTTP 503") as exc:
             call()
-    assert isinstance(exc.value, httpx.HTTPStatusError)
+    assert isinstance(exc.value, httpx2.HTTPStatusError)
     assert exc.value.status_code == exc.value.response.status_code == 503
 
 
@@ -99,7 +99,7 @@ def test_malformed_search_condition():
 def test_cli_reports_unreachable_server(monkeypatch, tmp_path, capsys):
     def refuse(**_):
         with errors.translate_transport_errors(BASE):
-            raise httpx.ConnectError("refused")
+            raise httpx2.ConnectError("refused")
 
     monkeypatch.setattr("docuware.connect", refuse)
     monkeypatch.setattr(

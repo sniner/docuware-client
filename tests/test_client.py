@@ -6,7 +6,7 @@ import sys
 from typing import Any
 from unittest.mock import MagicMock, patch
 
-import httpx
+import httpx2
 import pytest
 
 from docuware import CredentialStore, DocuwareClient, errors
@@ -40,23 +40,23 @@ def _auth_handler():
     def handler(req):
         path = req.url.path
         if "/IdentityServiceInfo" in path:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"IdentityServiceUrl": f"{BASE_URL}/DocuWare/Identity"},
             )
         if "openid-configuration" in path:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"token_endpoint": "/DocuWare/Identity/connect/token"},
             )
         if "/connect/token" in path:
-            return httpx.Response(200, json={"access_token": "test_token"})
+            return httpx2.Response(200, json={"access_token": "test_token"})
         if path == "/DocuWare/Platform":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"Version": "7.10", "Links": [], "Resources": []},
             )
-        return httpx.Response(404)
+        return httpx2.Response(404)
 
     return handler
 
@@ -73,7 +73,7 @@ def _patched_init(handler):
             timeout=timeout,
             authenticator=authenticator,
         )
-        self.conn.session = httpx.Client(transport=httpx.MockTransport(handler))
+        self.conn.session = httpx2.Client(transport=httpx2.MockTransport(handler))
 
     return patched
 
@@ -83,7 +83,7 @@ def _patched_init(handler):
 
 def test_login_sets_version():
     client = DocuwareClient(BASE_URL)
-    client.conn.session = httpx.Client(transport=httpx.MockTransport(_auth_handler()))
+    client.conn.session = httpx2.Client(transport=httpx2.MockTransport(_auth_handler()))
     client.login("user", "pass")
     assert client.version == "7.10"
 
@@ -240,23 +240,23 @@ def _token_handler_for_client_credentials():
     def handler(req):
         path = req.url.path
         if "/IdentityServiceInfo" in path:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"IdentityServiceUrl": f"{BASE_URL}/DocuWare/Identity"},
             )
         if "openid-configuration" in path:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"token_endpoint": "/DocuWare/Identity/connect/token"},
             )
         if "/connect/token" in path:
-            return httpx.Response(200, json={"access_token": "cc_at"})
+            return httpx2.Response(200, json={"access_token": "cc_at"})
         if path == "/DocuWare/Platform":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"Version": "7.11", "Links": [], "Resources": []},
             )
-        return httpx.Response(404)
+        return httpx2.Response(404)
 
     return handler
 
@@ -270,11 +270,11 @@ def _token_handler():
     def handler(req):
         path = req.url.path
         if path == "/DocuWare/Platform":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"Version": "7.11", "Links": [], "Resources": []},
             )
-        return httpx.Response(404)
+        return httpx2.Response(404)
 
     return handler
 
@@ -462,7 +462,7 @@ def test_connect_with_tokens_refresh_triggers_store_save():
     # First save: connect() enriches the minimal store bundle to the full shape.
     assert len(store.saves) == 1
 
-    # TokenAuthenticator.authenticate() makes a one-shot httpx.post that does
+    # TokenAuthenticator.authenticate() makes a one-shot httpx2.post that does
     # not go through the patched session — patch the call directly.
     refresh_response = MagicMock()
     refresh_response.json.return_value = {
@@ -471,7 +471,7 @@ def test_connect_with_tokens_refresh_triggers_store_save():
         "expires_in": 3600,
     }
     refresh_response.raise_for_status.return_value = None
-    with patch("docuware.auth.httpx.post", return_value=refresh_response) as mock_post:
+    with patch("docuware.auth.httpx2.post", return_value=refresh_response) as mock_post:
         _token_auth(client).authenticate(client.conn)
 
     mock_post.assert_called_once()

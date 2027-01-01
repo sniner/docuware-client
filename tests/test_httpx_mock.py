@@ -1,6 +1,6 @@
 import unittest
 
-import httpx
+import httpx2
 
 from docuware import DocuwareClient
 
@@ -8,23 +8,23 @@ from docuware import DocuwareClient
 class TestHttpxMigration(unittest.TestCase):
     def test_mock_login_and_orgs(self):
         # Define the mock responses
-        def handler(request: httpx.Request):
+        def handler(request: httpx2.Request):
             if request.url.path == "/DocuWare/Platform/Home/IdentityServiceInfo":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"IdentityServiceUrl": "https://example.com/DocuWare/Identity"},
                 )
             elif (
                 request.url.path == "/DocuWare/Identity/.well-known/openid-configuration"
             ):
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"token_endpoint": "/DocuWare/Identity/connect/token"},
                 )
             elif request.url.path == "/DocuWare/Identity/connect/token":
-                return httpx.Response(200, json={"access_token": "mock_token"})
+                return httpx2.Response(200, json={"access_token": "mock_token"})
             elif request.url.path == "/DocuWare/Platform":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={
                         "Links": [
@@ -38,16 +38,16 @@ class TestHttpxMigration(unittest.TestCase):
                     },
                 )
             elif request.url.path == "/DocuWare/Platform/Organizations":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"Organization": [{"Name": "Test Org", "Id": "1", "Links": []}]},
                 )
-            return httpx.Response(404)
+            return httpx2.Response(404)
 
         # Create client with MockTransport
         client = DocuwareClient("https://example.com")
         # Inject mock transport into the session
-        client.conn.session = httpx.Client(transport=httpx.MockTransport(handler))
+        client.conn.session = httpx2.Client(transport=httpx2.MockTransport(handler))
 
         # Perform login (mocked)
         client.login("user", "pass")
