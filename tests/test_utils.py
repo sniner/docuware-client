@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pathlib
+import sys
 from datetime import date, datetime
 from unittest.mock import patch
 
@@ -310,6 +311,7 @@ def test_atomic_json_write_creates_parent_dir(tmp_path):
     assert path.exists()
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no Unix file modes")
 def test_atomic_json_write_default_mode_is_0o600(tmp_path):
     import os
     path = tmp_path / "out.json"
@@ -318,6 +320,7 @@ def test_atomic_json_write_default_mode_is_0o600(tmp_path):
     assert mode == 0o600
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no Unix file modes")
 def test_atomic_json_write_custom_mode(tmp_path):
     import os
     path = tmp_path / "out.json"
