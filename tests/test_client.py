@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import stat
+import sys
 from typing import Any, Dict, Optional
 from unittest.mock import MagicMock, patch
 
@@ -137,7 +138,8 @@ def test_connect_saves_credentials_to_file(tmp_path, monkeypatch):
     saved = json.loads(creds_file.read_text())
     assert saved["username"] == "saveuser"
     assert saved["url"] == BASE_URL
-    assert oct(stat.S_IMODE(creds_file.stat().st_mode)) == "0o600"
+    if sys.platform != "win32":  # no Unix file modes there
+        assert oct(stat.S_IMODE(creds_file.stat().st_mode)) == "0o600"
 
 
 def test_connect_does_not_overwrite_unchanged_credentials(tmp_path, monkeypatch):

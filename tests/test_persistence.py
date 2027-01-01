@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import pathlib
 import stat
+import sys
 import warnings
 
 import pytest
@@ -31,6 +32,7 @@ def test_save_then_load_roundtrip(tmp_path: pathlib.Path):
     assert JsonFileCredentialStore(path).load() == bundle
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no Unix file modes")
 def test_save_sets_mode_0o600(tmp_path: pathlib.Path):
     path = tmp_path / "creds.json"
     JsonFileCredentialStore(path).save({"method": "password"})
