@@ -7,7 +7,7 @@ import re
 import secrets
 import tempfile
 import unicodedata
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timezone
 from typing import Any
 
 from docuware import errors
@@ -71,33 +71,36 @@ def safe_str(value: Any) -> str:
     return "".join(ch for ch in str(value) if ch.isprintable())
 
 
-def _parse_timestamp(value: str | None) -> datetime | None:
-    """Parse DocuWare /Date(msec)/ into datetime (local time), or None."""
+def _parse_timestamp(value: str | None, tz: timezone | None = None) -> datetime | None:
+    """Parse DocuWare /Date(msec)/ into a datetime in ``tz`` (default: local time).
+
+    Zero and negative timestamps (1970-01-01 or earlier) are DocuWare's way of storing
+    "no date", or corrupted entries. They give None, like values out of range.
+    """
     if not value:
         return None
-    if m := DATE_PATTERN.match(str(value)):
-        msec = int(m[1])
-        if msec > 0:
-            try:
-                return datetime.fromtimestamp(msec / 1000)
-            except (OverflowError, OSError, ValueError):
-                return None
-        # Zero or negative timestamps (1970-01-01 or earlier) are DocuWare's way
-        # of storing "no date" or corrupted pre-1970 entries; treat as missing.
+    m = DATE_PATTERN.match(str(value))
+    if not m:
+        raise errors.DataError(
+            f"Value must be formatted like '/Date(...)/', found '{value}'",
+        )
+    msec = int(m[1])
+    if msec <= 0:
         return None
-    raise errors.DataError(f"Value must be formatted like '/Date(...)/', found '{value}'")
+    try:
+        return datetime.fromtimestamp(msec / 1000, tz)
+    except (OverflowError, OSError, ValueError):
+        return None
 
 
 def datetime_from_string(
     value: str | None,
     auto_date: bool = False,
 ) -> date | datetime | None:
-    """
-    NB: Dates earlier than 1970 and later than 2038 break the code, and not just
-    for the document with the incorrect date entry, but also for all remaining
-    documents in that search dialog. By returning None, we can easily identify
-    those corrupted documents and inform the owner so they can be fixed. For
-    example: 3023-01-01
+    """Parse a DocuWare timestamp into local time without a time zone.
+
+    Returns None for a missing date. One document with a corrupted date would
+    otherwise make a whole search result unusable.
     """
     dt = _parse_timestamp(value)
     if dt is None:
@@ -108,14 +111,11 @@ def datetime_from_string(
 
 
 def date_from_string(value: str | None) -> date | None:
+    """Parse the value of a date field, None for a missing date.
+
+    DocuWare sends a date as midnight UTC, whatever the time zone of the server is.
     """
-    NB: Dates earlier than 1970 and later than 2038 break the code, and not just
-    for the document with the incorrect date entry, but also for all remaining
-    documents in that search dialog. By returning None, we can easily identify
-    those corrupted documents and inform the owner so they can be fixed. For
-    example: 3023-01-01
-    """
-    dt = _parse_timestamp(value)
+    dt = _parse_timestamp(value, UTC)
     return dt.date() if dt is not None else None
 
 
@@ -124,7 +124,8 @@ def datetime_to_string(value: datetime) -> str:
 
 
 def date_to_string(value: date) -> str:
-    return datetime_to_string(datetime(value.year, value.month, value.day))
+    midnight = datetime(value.year, value.month, value.day, tzinfo=UTC)
+    return datetime_to_string(midnight)
 
 
 def sanitize_filename(name: str | None, default: str = "unknown.bin") -> str:
