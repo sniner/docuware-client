@@ -50,6 +50,8 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 
 ### Fixed
 
+- **Date fields** no longer depend on the time zone of the computer. West of Greenwich they were
+  one day early
 - **Missing rights**: the error is the message of the server, also if the token cannot be
   refreshed. Previously it was "cannot refresh"
 - **`connect()`** closes the connection if the login fails
