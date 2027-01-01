@@ -52,11 +52,18 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 
 - **Date fields** no longer depend on the time zone of the computer. West of Greenwich they were
   one day early
+- **Attachments with annotations** are PDF files and are now named so, ``letter.pdf`` instead of
+  ``letter.docx``
 - **Missing rights**: the error is the message of the server, also if the token cannot be
   refreshed. Previously it was "cannot refresh"
 - **`connect()`** closes the connection if the login fails
+- **`SearchDialog`** with an incomplete configuration raises the same ``InternalError`` on each
+  call, not an empty ``AssertionError`` from the second call on
 - **`DW_TIMEOUT`** is read when connecting, no longer on import. An invalid value raises
   ``DataError``; previously ``import docuware`` failed
+- **Downloads** no longer overwrite a file that another program creates at the same moment
+- **`ControlFile`**: ``Decimal`` values become numeric fields, and line breaks become spaces.
+  Previously the words on both sides were joined
 - **`dw-client create`** checks the fields and the file before it connects. Previously it created
   a document without the file if the file did not exist, and skipped arguments that are not
   ``FIELDNAME=VALUE`` with a warning. ``update`` skipped them as well

@@ -80,12 +80,13 @@ def test_safe_str_printable_chars():
     assert safe_str("hello world") == "hello world"
 
 
-def test_safe_str_removes_tab():
-    assert safe_str("hello\tworld") == "helloworld"
+def test_safe_str_replaces_tab():
+    assert safe_str("hello\tworld") == "hello world"
 
 
-def test_safe_str_removes_newline():
-    assert safe_str("line\nnewline") == "linenewline"
+@pytest.mark.parametrize("newline", ["\n", "\r\n", "\r"])
+def test_safe_str_replaces_newline(newline):
+    assert safe_str(f"one{newline}two") == "one two"
 
 
 def test_safe_str_removes_null():

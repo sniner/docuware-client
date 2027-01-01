@@ -212,7 +212,10 @@ class DocumentAttachment:
             keep_annotations=keep_annotations,
         )
         # Unlike the name from get_bytes(), OriginalFileName is not sanitized yet
-        return data, mime, utils.sanitize_filename(self.filename, default=filename)
+        name = utils.sanitize_filename(self.filename, default=filename)
+        if keep_annotations and mime.partition(";")[0].strip() == "application/pdf":
+            name = str(pathlib.PurePath(name).with_suffix(".pdf"))
+        return data, mime, name
 
     def textshot(self) -> textshot.TextShot:
         self._fetch_endpoints(required="textshot")
