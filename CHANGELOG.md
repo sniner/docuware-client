@@ -5,6 +5,11 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 
 ## [Unreleased]
 
+### Fixed
+
+- **`DocumentAttachment.download()`** returns a sanitized filename, as ``Document.download()``
+  has done since 0.9.0
+
 ## [0.9.0] - 2026-07-04
 
 ### Breaking changes

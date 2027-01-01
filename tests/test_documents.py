@@ -162,6 +162,18 @@ class TestDocumentOperations(unittest.TestCase):
         self.assertEqual(data, b"attachment_content")
         self.assertEqual(filename, "attachment.pdf")
 
+        # OriginalFileName is chosen by the uploader and must not leave the
+        # target directory; the attribute keeps the original value.
+        for hostile, expected in [
+            ("../../evil.sh", "evil.sh"),
+            ("C:\\Temp\\evil.sh", "evil.sh"),
+            ("/etc/passwd", "passwd"),
+        ]:
+            att.filename = hostile
+            _, _, filename = att.download()
+            self.assertEqual(filename, expected)
+            self.assertEqual(att.filename, hostile)
+
     def test_document_delete(self):
         from unittest.mock import MagicMock
 

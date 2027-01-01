@@ -188,7 +188,8 @@ class DocumentAttachment:
             self.endpoints["fileDownload"],
             keep_annotations=keep_annotations,
         )
-        return data, mime, self.filename or filename
+        # Unlike the name from get_bytes(), OriginalFileName is not sanitized yet
+        return data, mime, utils.sanitize_filename(self.filename, default=filename)
 
     def textshot(self) -> textshot.TextShot:
         self._fetch_endpoints(required="textshot")
