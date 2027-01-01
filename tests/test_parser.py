@@ -1,6 +1,6 @@
 import unittest
 
-from docuware import cidict, parser
+from docuware import parser
 
 
 class ParserTests(unittest.TestCase):
@@ -26,45 +26,38 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(r.getch(), "Ä")
         self.assertEqual(r.getch(), "ÖÜ")
 
-    def test_content_disposition(self):
-        cd = parser.parse_content_disposition("", case_insensitive=False)
-        self.assertEqual(cd, {})
-        cd = parser.parse_content_disposition(None, case_insensitive=False)
-        self.assertEqual(cd, {})
-        cd = parser.parse_content_disposition(self.CD_OK_1)
-        self.assertIsInstance(cd, cidict.CaseInsensitiveDict)
-        self.assertEqual(cd.get("Type"), "form-data")
-        self.assertEqual(cd.get("NAME"), "fieldName")
-        cd = parser.parse_content_disposition(self.CD_OK_2, case_insensitive=False)
-        self.assertIsInstance(cd, dict)
-        self.assertEqual(cd.get("type"), "form-data")
-        self.assertEqual(cd.get("name"), "fieldName")
-        self.assertEqual(cd.get("filename"), "filename.jpg")
-        cd = parser.parse_content_disposition(self.CD_OK_3)
-        self.assertEqual(cd.get("type"), "form-data")
-        self.assertEqual(cd.get("name"), "fieldName")
-        self.assertEqual(cd.get("filename"), "filename.jpg")
-        cd = parser.parse_content_disposition(self.CD_OK_4)
-        self.assertEqual(cd.get("type"), "form-data")
-        self.assertEqual(cd.get("name"), "fieldName")
-        self.assertEqual(cd.get("filename"), "filename.jpg")
-        cd = parser.parse_content_disposition(self.CD_OK_5)
-        self.assertEqual(cd.get("type"), "form-data")
-        self.assertEqual(cd.get("name"), "name1; name2")
-        self.assertEqual(cd.get("filename"), "filename.jpg")
-        cd = parser.parse_content_disposition(self.CD_OK_6)
-        self.assertEqual(cd.get("type"), "form-data")
-        self.assertEqual(cd.get("name"), "")
-        self.assertEqual(cd.get("filename"), "filename.jpg")
-        cd = parser.parse_content_disposition(self.CD_ERR_1)
-        self.assertEqual(cd.get("name"), "Name")
-        self.assertEqual(cd.get("filename"), "filename.jpg")
-        cd = parser.parse_content_disposition(self.CD_ERR_2)
-        self.assertEqual(cd.get("type"), "form-data")
-        self.assertEqual(cd.get("name"), "")
-        cd = parser.parse_content_disposition(self.CD_EXC_1)
-        self.assertEqual(cd.get("type"), "form-data")
-        self.assertEqual(cd.get("name"), '=""')
+    def test_content_disposition_filename(self):
+        for header, expected in [
+            ("", None),
+            ("attachment", None),
+            (self.CD_OK_1, None),
+            (self.CD_OK_2, "filename.jpg"),
+            (self.CD_OK_3, "filename.jpg"),
+            (self.CD_OK_4, "filename.jpg"),
+            (self.CD_OK_5, "filename.jpg"),
+            (self.CD_OK_6, "filename.jpg"),
+            (self.CD_ERR_1, "filename.jpg"),
+            (self.CD_ERR_2, None),
+            (self.CD_EXC_1, None),
+            ("attachment; FileName=a.pdf", "a.pdf"),
+            ('attachment; filename="a; b.pdf"', "a; b.pdf"),
+            (r'attachment; filename="a \"b\".pdf"', 'a "b".pdf'),
+            # both forms, as DocuWare 7.11 sends them
+            (
+                "attachment; filename=Gr__e.pdf; filename*=UTF-8''Gr%C3%B6%C3%9Fe.pdf",
+                "Größe.pdf",
+            ),
+            (
+                "attachment; filename*=UTF-8''Gr%C3%B6%C3%9Fe.pdf; filename=Gr__e.pdf",
+                "Größe.pdf",
+            ),
+            ("attachment; filename*=UTF-8''Gr%C3%B6%C3%9Fe.pdf", "Größe.pdf"),
+            ("attachment; filename*=iso-8859-1'de'Gr%F6%DFe.pdf", "Größe.pdf"),
+            ("attachment; filename*=unknown''a%20b.pdf", "a b.pdf"),
+            ("attachment; filename=Größe.pdf", "Größe.pdf"),
+        ]:
+            with self.subTest(header=header):
+                self.assertEqual(parser.content_disposition_filename(header), expected)
 
     def test_condition_parser(self):
         sc = parser.parse_search_condition("keyword=test")

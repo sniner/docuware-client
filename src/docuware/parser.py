@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import collections
 import enum
-from typing import Dict, List, Optional, Tuple, Union
-
-from docuware import cidict
+from email.message import Message
+from email.utils import collapse_rfc2231_value
+from typing import List, Optional, Tuple
 
 
 class CharReader:
@@ -32,17 +32,6 @@ class CharReader:
         return f"CharReader({repr(self.text)})"
 
 
-class _CDState(enum.IntEnum):
-    TYPE_START = 0
-    TYPE = 1
-    PARAM_START = 10
-    PARAM_KEY = 11
-    PARAM_VALUE_START = 20
-    PARAM_VALUE = 21
-    QUOTED_VALUE = 25
-    AFTER_QUOTE = 26
-
-
 class _SCState(enum.IntEnum):
     FIELD_START = 0
     FIELD = 1
@@ -53,105 +42,23 @@ class _SCState(enum.IntEnum):
     AFTER_VALUE = 30
 
 
-def parse_content_disposition(
-    text: Optional[str], case_insensitive: bool = True
-) -> Union[Dict[str, str], cidict.CaseInsensitiveDict]:
+def content_disposition_filename(header: str) -> Optional[str]:
+    """Return the filename of a Content-Disposition header value, or None.
+
+    DocuWare sends the name twice: ``filename`` with non-ASCII characters replaced
+    by underscores, and ``filename*`` (RFC 6266) with the real name.
     """
-    Parser for HTTP Content-Disposition header values. For example 'attachment; filename="filename.jpg"' will
-    return { type: "attachment", filename: "filename.jpg" }.
-
-    :param text: The text that follows "Content-Disposition:".
-    :param case_insensitive: Determines whether a standard dict or a case-insensitive dict will be returned.
-    :return: A dict-like object.
-    """
-    fields = cidict.CaseInsensitiveDict() if case_insensitive else dict()
-    if text is None:
-        return fields
-
-    state = _CDState.TYPE_START
-    key = ""
-    value = ""
-    reader = CharReader(text)
-
-    while True:
-        ch = reader.getch()
-        if state == _CDState.TYPE_START:
-            if ch is None:
-                break
-            elif ch.isspace():
-                pass
-            else:
-                reader.ungetch(ch)
-                value = ""
-                state = _CDState.TYPE
-        elif state == _CDState.TYPE:
-            if ch == ";":
-                fields["type"] = value.rstrip()
-                state = _CDState.PARAM_START
-            elif ch is None:
-                fields["type"] = value.rstrip()
-                break
-            else:
-                value += ch
-        elif state == _CDState.PARAM_START:
-            if ch is None:
-                break
-            if ch.isspace() or ch == ";":
-                pass
-            elif ch.isalnum() or ch == "*":  # Allow * for extended parameters (RFC 5987)
-                reader.ungetch(ch)
-                key = ""
-                value = ""
-                state = _CDState.PARAM_KEY
-            else:
-                # Invalid char: skip for robustness
-                pass
-        elif state == _CDState.PARAM_KEY:
-            if ch is None or ch == "=":
-                key = key.rstrip()
-                state = _CDState.PARAM_VALUE_START
-            elif ch.isalnum() or ch in "-_*":  # items allowed in param name
-                key += ch
-            else:
-                pass  # ignore invalid chars in key
-        elif state == _CDState.PARAM_VALUE_START:
-            if ch is None or ch == ";":
-                fields[key] = value
-                state = _CDState.PARAM_START
-            elif ch == '"':
-                state = _CDState.QUOTED_VALUE
-            elif ch.isspace():
-                pass
-            else:
-                reader.ungetch(ch)
-                state = _CDState.PARAM_VALUE
-        elif state == _CDState.PARAM_VALUE:
-            if ch is None or ch.isspace() or ch == ";":
-                fields[key] = value
-                state = _CDState.PARAM_START
-            else:
-                value += ch
-        elif state == _CDState.QUOTED_VALUE:
-            if ch is None:
-                # unexpected end of string
-                fields[key] = value
-                break
-            elif ch == '"':
-                fields[key] = value
-                state = _CDState.AFTER_QUOTE
-            else:
-                value += ch
-        elif state == _CDState.AFTER_QUOTE:
-            if ch is None:
-                break
-            elif ch == ";":
-                state = _CDState.PARAM_START
-            elif ch.isspace():
-                pass
-            else:
-                pass  # garbage after closing quote, ignore
-
-    return fields
+    # Not EmailMessage.get_filename(): it returns the replacement if both are present.
+    message = Message()
+    message["Content-Disposition"] = header
+    params = message.get_params([], "content-disposition")
+    values = [value for key, value in params if key.casefold() == "filename"]
+    if not values:
+        return None
+    # An encoded filename* is a (charset, language, value) tuple
+    encoded = [value for value in values if isinstance(value, tuple)]
+    # The opening quote is left over if the closing one is missing
+    return collapse_rfc2231_value((encoded or values)[0]).lstrip('"')
 
 
 def parse_search_condition(text: str) -> Tuple[str, List[str]]:

@@ -299,7 +299,7 @@ class Connection(types.ConnectionP):
         _raise_for_status(resp, url, "GET")
         content_type = resp.headers.get("Content-Type", "application/octet-stream")
         content_length = resp.headers.get("Content-Length")
-        content_disposition = parser.parse_content_disposition(
+        filename = parser.content_disposition_filename(
             resp.headers.get("Content-Disposition", "")
         )
         # Content-Length refers to the wire size; httpx decompresses
@@ -317,5 +317,5 @@ class Connection(types.ConnectionP):
         return (
             resp.content,
             content_type,
-            utils.sanitize_filename(content_disposition.get("filename")),
+            utils.sanitize_filename(filename),
         )

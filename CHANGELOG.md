@@ -35,6 +35,8 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 - **PKCE login** respects ``callback_timeout`` and receives the callback even if the browser
   keeps an unused connection open. The page shown after a rejected login no longer says
   "Login complete"
+- **Umlauts in filenames** of downloaded documents are kept. Previously ``Document.download()``
+  returned ``Gr__e.pdf`` for ``Größe.pdf``
 - **`DocumentAttachment.download()`** returns a sanitized filename, as ``Document.download()``
   has done since 0.9.0
 - **`normalize_docuware_url()`** handles ``https://host/DocuWare``, ``localhost`` and hosts

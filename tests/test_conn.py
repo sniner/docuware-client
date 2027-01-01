@@ -382,6 +382,17 @@ def test_get_bytes_sanitizes_server_supplied_filename():
     assert filename == "evil.sh"
 
 
+@pytest.mark.parametrize(
+    "encoded, expected", [("Gr%C3%B6%C3%9Fe.pdf", "Größe.pdf"), ("..%2F..%2Fevil.sh", "evil.sh")]
+)
+def test_get_bytes_returns_encoded_filename(encoded, expected):
+    def handler(req):
+        disposition = f"attachment; filename=Gr__e.pdf; filename*=UTF-8''{encoded}"
+        return httpx.Response(200, content=b"x", headers={"Content-Disposition": disposition})
+
+    assert _conn(handler).get_bytes("/file")[2] == expected
+
+
 def test_get_bytes_raises_on_content_length_mismatch():
     def handler(req):
         return httpx.Response(
