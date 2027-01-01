@@ -9,6 +9,7 @@ import warnings
 import webbrowser
 from abc import ABC, abstractmethod
 from collections.abc import Generator
+from dataclasses import dataclass
 from typing import Any, Callable, ClassVar, Dict, Optional, Union
 
 import httpx
@@ -39,6 +40,27 @@ class BearerAuth(httpx.Auth):
     ) -> Generator[httpx.Request, httpx.Response, None]:
         request.headers["Authorization"] = f"Bearer {self.token}"
         yield request
+
+
+@dataclass
+class _SaveToStore:
+    """Refresh callback that saves the bundle, then runs the caller's own callback.
+
+    A class and not a closure, so that :meth:`Authenticator.add_store` recognises
+    its own callback and replaces it instead of nesting it.
+    """
+
+    store: persistence.CredentialStore
+    options: Dict[str, Any]
+    user_callback: Optional[Callable[[Dict[str, Any]], None]]
+
+    def __call__(self, bundle: Dict[str, Any]) -> None:
+        try:
+            self.store.save({**bundle, **self.options})
+        except OSError as exc:
+            log.warning("Failed to save rotated credentials: %s", exc)
+        if self.user_callback is not None:
+            self.user_callback(bundle)
 
 
 class Authenticator(ABC, types.AuthenticatorP):
@@ -74,18 +96,13 @@ class Authenticator(ABC, types.AuthenticatorP):
         On key collision, ``options`` win over bundle fields.
 
         No-op for non-rotating authenticators (the callback simply never fires).
-        User-supplied callbacks are left untouched — the user wins.
+        A callback set by the caller stays active and runs after the save. Calling
+        this method again replaces the store.
         """
-        if self.on_token_refresh is not None:
-            return
-
-        def _callback(bundle: Dict[str, Any]) -> None:
-            try:
-                store.save({**bundle, **options})
-            except OSError as exc:
-                log.warning("Failed to save rotated credentials: %s", exc)
-
-        self.on_token_refresh = _callback
+        callback = self.on_token_refresh
+        if isinstance(callback, _SaveToStore):
+            callback = callback.user_callback
+        self.on_token_refresh = _SaveToStore(store, options, callback)
 
     @abstractmethod
     def login(self, conn: types.ConnectionP) -> None: ...

@@ -9,6 +9,8 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 
 - **`verify_certificate=False`** in ``connect()`` now also covers the browser login and the
   token refresh. Previously these followed only the authenticator's own ``verify`` argument
+- **`Authenticator.add_store()`**: a second call replaces the store of the first one.
+  Previously it had no effect
 
 ### Fixed
 
@@ -18,6 +20,9 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
   that contain ``/DocuWare/Platform``
 - **Token refresh** after a restart no longer fails with a certificate error when
   ``connect()`` was called with ``verify_certificate=False``
+- **`on_token_refresh`** together with a ``credential_store``: refreshed tokens are saved
+  to the store before the callback runs. Previously the callback disabled saving, and the
+  next start used a refresh token that was no longer valid
 - **`DocumentAttachment.download()`** returns a sanitized filename, as ``Document.download()``
   has done since 0.9.0
 - **`normalize_docuware_url()`** handles ``https://host/DocuWare``, ``localhost`` and hosts

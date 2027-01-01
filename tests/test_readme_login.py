@@ -10,6 +10,7 @@ from docuware import (
     ClientCredentialsAuthenticator,
     CredentialStore,
     DocuwareClient,
+    TokenAuthenticator,
     connect,
 )
 
@@ -127,3 +128,33 @@ def test_refresh_uses_certificate_setting_of_connect(server, verify):
     store = MemoryStore(_pkce_bundle(access_token="expired"))
     _org_names(connect(credential_store=store, verify_certificate=verify))
     assert server.refresh_verify == [verify]
+
+
+def test_refresh_saves_and_calls_user_callback(server):
+    store = MemoryStore()
+    calls = []
+
+    def callback(bundle: Dict[str, Any]) -> None:
+        assert store.bundle is not None
+        calls.append((bundle["refresh_token"], store.bundle["refresh_token"]))
+
+    auth = TokenAuthenticator("expired", "RT1", TOKEN_ENDPOINT, "cid", on_token_refresh=callback)
+    _org_names(connect(url=HOST, authenticator=auth, credential_store=store))
+    # the store is already up to date when the callback runs
+    assert calls == [("RT1+", "RT1+")]
+    assert store.bundle is not None
+    assert store.bundle["url"] == HOST
+
+
+def test_add_store_twice_replaces_the_first_store(server):
+    first, second = MemoryStore(), MemoryStore()
+    calls: List[Dict[str, Any]] = []
+    auth = TokenAuthenticator(
+        "expired", "RT1", TOKEN_ENDPOINT, "cid", on_token_refresh=calls.append
+    )
+    auth.add_store(first, url="first")
+    auth.add_store(second, url=HOST)
+    _org_names(DocuwareClient(HOST, authenticator=auth).login())
+    assert first.saves == []
+    assert [b["url"] for b in second.saves] == [HOST]
+    assert len(calls) == 1
