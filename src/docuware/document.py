@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import logging
 import mimetypes
 import pathlib
 from typing import IO, TYPE_CHECKING, Any
@@ -10,8 +9,6 @@ from docuware import cijson, errors, fields, structs, textshot, utils
 if TYPE_CHECKING:
     from docuware.client import DocuwareClient
     from docuware.filecabinet import FileCabinet
-
-log = logging.getLogger(__name__)
 
 
 class Document:

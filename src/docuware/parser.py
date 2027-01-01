@@ -24,11 +24,6 @@ class CharReader:
         if char is not None:
             self._unget_buffer.append(char)
 
-    def peekch(self) -> str | None:
-        ch = self.getch()
-        self.ungetch(ch)
-        return ch
-
     def __repr__(self) -> str:
         return f"CharReader({self.text!r})"
 

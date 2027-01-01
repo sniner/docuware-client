@@ -129,25 +129,10 @@ def test_datetime_from_string_overflow_timestamp():
     assert result is None
 
 
-# --- datetime_from_string() auto_date ---
+# --- datetime_from_string() ---
 
 
-def test_datetime_from_string_auto_date_midnight():
-    dt = datetime(2024, 1, 15, 0, 0, 0)
-    ts_ms = int(dt.timestamp() * 1000)
-    result = datetime_from_string(f"/Date({ts_ms})/", auto_date=True)
-    assert isinstance(result, date)
-    assert not isinstance(result, datetime)
-
-
-def test_datetime_from_string_auto_date_with_time():
-    dt = datetime(2024, 6, 15, 10, 30, 0)
-    ts_ms = int(dt.timestamp() * 1000)
-    result = datetime_from_string(f"/Date({ts_ms})/", auto_date=True)
-    assert isinstance(result, datetime)
-
-
-def test_datetime_from_string_no_auto_date():
+def test_datetime_from_string_midnight():
     dt = datetime(2024, 1, 15, 0, 0, 0)
     ts_ms = int(dt.timestamp() * 1000)
     result = datetime_from_string(f"/Date({ts_ms})/")

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import logging
 from typing import TYPE_CHECKING, Any, Literal, overload
 
 from docuware import document, structs
@@ -8,8 +7,6 @@ from docuware.dialogs import Dialog, SearchDialog
 
 if TYPE_CHECKING:
     from docuware.organization import Organization
-
-log = logging.getLogger(__name__)
 
 
 class FileCabinet:

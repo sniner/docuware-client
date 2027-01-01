@@ -1,11 +1,8 @@
 from __future__ import annotations
 
-import logging
 from typing import Any
 
 from docuware import cidict, errors, utils
-
-log = logging.getLogger(__name__)
 
 FieldValueConfigT = dict[str, Any]
 

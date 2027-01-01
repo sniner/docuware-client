@@ -39,6 +39,13 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 - **`RenewalNotPossibleError`**, an ``AccountError``: the access token was rejected and there is no
   refresh token to get a new one with
 
+### Removed
+
+- **`Organization.my_tasks`** and the module ``docuware.tasks``. The property never worked, it always
+  raised ``NotImplementedError``
+- **`utils.datetime_from_string()`** has no parameter ``auto_date`` any more, and
+  ``structs.first_item_by_class()`` is gone. The library did not use them
+
 ### Deprecated
 
 - **Setting `User.active`**: use ``activate()`` or ``deactivate()``. The assignment sends a request and

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import logging
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from datetime import date
 from typing import TYPE_CHECKING, Any, ClassVar
@@ -13,8 +12,6 @@ from docuware.types import Operation, QuoteMode
 if TYPE_CHECKING:
     from docuware.conn import Connection
     from docuware.filecabinet import FileCabinet
-
-log = logging.getLogger(__name__)
 
 _QUOTE_CHARS: dict[QuoteMode, frozenset] = {
     QuoteMode.NONE: frozenset(),
