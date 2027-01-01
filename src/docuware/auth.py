@@ -137,9 +137,12 @@ class Authenticator(ABC, types.AuthenticatorP):
             f"{cls.__name__} does not support reconstruction from a credential bundle"
         )
 
+    # auth=None in _get() and _post(): a login request carries no token, and
+    # clearing session.auth instead would affect requests of other threads.
+
     def _get(self, conn: types.ConnectionP, path: str) -> Dict:
         url = conn.make_url(path)
-        resp = conn.session.get(url, headers={**BASE_HEADERS, **ACCEPT_JSON})
+        resp = conn.session.get(url, headers={**BASE_HEADERS, **ACCEPT_JSON}, auth=None)
         if resp.is_success:
             return cijson.loads(resp.text)
         msg = _server_message(resp)
@@ -159,7 +162,12 @@ class Authenticator(ABC, types.AuthenticatorP):
     ) -> Dict:
         url = conn.make_url(path)
         headers = {**BASE_HEADERS, **(headers or {}), **ACCEPT_JSON}
-        resp = conn.session.post(url, headers=headers, data=data)
+        resp = conn.session.post(
+            url,
+            headers=headers,
+            data=data,
+            auth=None,  # type: ignore[arg-type]
+        )
         if resp.is_success:
             return cijson.loads(resp.text)
         msg = _server_message(resp)
@@ -249,7 +257,6 @@ class PasswordGrantAuthenticator(Authenticator):
         )
 
     def authenticate(self, conn: types.ConnectionP) -> httpx.Client:
-        self._apply_access_token(conn, None)
         self.token = self._get_access_token(conn)
         self._apply_access_token(conn, self.token)
         return conn.session
@@ -348,7 +355,6 @@ class ClientCredentialsAuthenticator(Authenticator):
         )
 
     def authenticate(self, conn: types.ConnectionP) -> httpx.Client:
-        conn.session.auth = None  # type: ignore[assignment]
         self.access_token = self._get_access_token(conn)
         conn.session.auth = BearerAuth(self.access_token)
         return conn.session

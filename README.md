@@ -111,9 +111,14 @@ dw = docuware.connect(
 DocuWare rotates refresh tokens; with a `credential_store` the rotated tokens
 are persisted automatically on every refresh. The next start continues with the
 stored tokens as long as you pass the same initial tokens; if you pass new ones,
-they replace the stored ones. Alternatively, set the
-authenticator's `on_token_refresh` callback to persist the credential bundle
-yourself. The older `connect_with_tokens()` entry point still works but is
+they replace the stored ones. Alternatively, set the authenticator's
+`on_token_refresh` callback to persist the credential bundle yourself.
+
+Threads that use the same client share one refresh. Two processes must not use
+the same store at the same time: both would use the same refresh token, and
+DocuWare would revoke the login.
+
+The older `connect_with_tokens()` entry point still works but is
 deprecated since 0.8.0 and emits a `DeprecationWarning`.
 
 The `docuware.oauth` module provides two helpers for the PKCE flow itself:

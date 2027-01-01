@@ -3,6 +3,7 @@ from __future__ import annotations
 import json as stdjson
 import logging
 import os
+import threading
 import urllib.parse as urlparse
 from typing import Any, Dict, Optional, Tuple, Union
 
@@ -81,6 +82,21 @@ class Connection(types.ConnectionP):
         )
         self.authenticator = authenticator
         self._case_insensitive = case_insensitive
+        # Reentrant: an on_token_refresh callback may use the client itself
+        self._renew_lock = threading.RLock()
+        self._renewals = 0
+
+    def _renew_authentication(self, seen: int) -> None:
+        """Authenticate again unless another thread has done so since ``seen``.
+
+        ``seen`` is the value of ``_renewals`` before the rejected request was sent.
+        DocuWare revokes all tokens of a login when a refresh token is used twice,
+        so threads that are rejected at the same time must share one refresh.
+        """
+        with self._renew_lock:
+            if self.authenticator and self._renewals == seen:
+                self.session = self.authenticator.authenticate(self)
+                self._renewals += 1
 
     def close(self) -> None:
         self.session.close()
@@ -125,6 +141,7 @@ class Connection(types.ConnectionP):
             files=files,
             params=params,
         )
+        renewals = self._renewals
         resp = self.session.request(method, url, **kwargs)
         if resp.status_code in (401, 403) and self.authenticator:
             if files and not _rewind_files(files):
@@ -135,7 +152,7 @@ class Connection(types.ConnectionP):
                     resp.status_code,
                 )
                 return resp
-            self.session = self.authenticator.authenticate(self)
+            self._renew_authentication(renewals)
             resp = self.session.request(method, url, **kwargs)
         return resp
 
