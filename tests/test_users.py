@@ -297,6 +297,12 @@ class TestUsers(unittest.TestCase):
         with self.assertRaises(errors.UserOrGroupError):
             user_list.add(new_user, password="secret123")
 
+    def test_add_needs_a_password(self):
+        mock_org, mock_conn = _make_org()
+        with self.assertRaises(ValueError):
+            users.Users(mock_org).add(users.User(name="Jane Doe"), password="")
+        mock_conn.post_json.assert_not_called()
+
 
 class TestGroup(unittest.TestCase):
     def test_group_from_response(self):
