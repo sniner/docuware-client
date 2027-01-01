@@ -360,6 +360,19 @@ class TestDocumentAdditional(unittest.TestCase):
         result = doc.update({"COMPANY": "New Corp", "YEAR": 2024})
         self.assertIs(result, doc)
 
+    def test_update_refreshes_fields(self):
+        doc = self._make_doc()
+        status = {"FieldName": "STATUS", "Item": "old", "ItemElementName": "String"}
+        doc._set_fields([status])
+        answer = {"Field": [{**status, "Item": "new"}]}
+        doc.client.conn.session = httpx.Client(
+            transport=httpx.MockTransport(lambda request: httpx.Response(200, json=answer))
+        )
+        doc.update({"STATUS": "new"})
+        field = doc.field("STATUS")
+        assert field is not None
+        self.assertEqual(field.value, "new")
+
     # --- upload_attachment() ---
 
     def test_upload_attachment_from_io(self):

@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import mimetypes
 import pathlib
-from typing import IO, Any, Dict, Optional, Tuple, Union
+from typing import IO, Any, Dict, List, Optional, Tuple, Union
 
 from docuware import cijson, errors, fields, structs, textshot, types, utils
 
@@ -21,8 +21,11 @@ class Document:
         self.created = utils.datetime_from_string(config.get("CreatedAt"))
         self.endpoints = structs.Endpoints(config)
         self.attachments = [DocumentAttachment(s, self) for s in config.get("Sections", [])]
-        self.fields = [fields.FieldValue.from_config(f) for f in config.get("Fields", [])]
+        self._set_fields(config.get("Fields", []))
         self._deleted: bool = False
+
+    def _set_fields(self, configs: List[Dict]) -> None:
+        self.fields = [fields.FieldValue.from_config(f) for f in configs]
 
     def _assert_alive(self) -> None:
         if self._deleted:
@@ -89,7 +92,10 @@ class Document:
                 )
             endpoint = self.endpoints["self"] + "/Fields"
 
-        _ = self.client.conn.put_json(endpoint, headers=headers, json=data)
+        result = self.client.conn.put_json(endpoint, headers=headers, json=data)
+        # The server answers with all fields of the document, not only the changed ones
+        if result.get("Field"):
+            self._set_fields(result["Field"])
         return self
 
     def upload_attachment(

@@ -45,6 +45,7 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 - **Keyword fields** can be written with a list: ``doc.update({"TAGS": ["a", "b"]})``. Previously
   the list was stored as a single keyword containing JSON text. An empty list clears the field
 - **`Decimal`** values can be written. Previously they raised ``TypeError``
+- **`Document.update()`** refreshes ``doc.fields``. Previously they kept the old values
 - **`DocumentAttachment.download()`** returns a sanitized filename, as ``Document.download()``
   has done since 0.9.0
 - **`normalize_docuware_url()`** handles ``https://host/DocuWare``, ``localhost`` and hosts
