@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import logging
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -9,8 +8,6 @@ from enum import Enum
 from typing import Any
 
 from docuware.utils import safe_str
-
-log = logging.getLogger(__name__)
 
 
 class FieldType(str, Enum):
@@ -137,8 +134,7 @@ class ControlFile:
         for f in self.fields:
             ET.SubElement(page, "Field", f.to_dict())
 
-        if hasattr(ET, "indent"):
-            ET.indent(root, space="  ")
+        ET.indent(root, space="  ")
 
         return ET.tostring(root, encoding="unicode", xml_declaration=False)
 

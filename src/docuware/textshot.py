@@ -1,10 +1,7 @@
 from __future__ import annotations
 
-import logging
 from collections.abc import Iterator, Mapping
 from typing import Any, ClassVar
-
-log = logging.getLogger(__name__)
 
 # Mapping rather than Dict: real connections deliver CaseInsensitiveDict,
 # which is a MutableMapping but not a dict.

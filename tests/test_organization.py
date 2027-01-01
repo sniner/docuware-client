@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-import pytest
-
 from docuware import users as users_module
 from docuware.client import DocuwareClient
 from docuware.organization import Organization
@@ -80,15 +78,6 @@ def test_organization_basket_by_name():
 def test_organization_basket_not_found_returns_none():
     org, _ = _make_org(return_value=_FC_RESPONSE)
     assert org.basket("Nonexistent") is None
-
-
-# --- my_tasks ---
-
-
-def test_organization_my_tasks_raises_not_implemented():
-    org, _ = _make_org()
-    with pytest.raises(NotImplementedError):
-        _ = org.my_tasks
 
 
 # --- dialogs ---

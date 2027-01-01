@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import logging
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Literal, overload
 
@@ -12,8 +11,6 @@ from docuware.users import Groups, Users
 if TYPE_CHECKING:
     from docuware.client import DocuwareClient
     from docuware.conn import Connection
-
-log = logging.getLogger(__name__)
 
 
 class Organization:
@@ -92,13 +89,6 @@ class Organization:
 
     def basket(self, key: str, *, required: bool = False) -> Basket | None:
         return structs.first_item_by_id_or_name(self.baskets, key, required=required)
-
-    @property
-    def my_tasks(self) -> Sequence:
-        # Sorry, but couldn't figure out how to get "My tasks" list.
-        raise NotImplementedError
-        # result = self.client.conn.get_json(self.endpoints["workflowRequests"])
-        # return tasks.MyTasks(result, self)
 
     @property
     def dialogs(self) -> Sequence[Dialog]:

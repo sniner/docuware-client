@@ -96,21 +96,13 @@ def _parse_timestamp(value: str | None, tz: timezone | None = None) -> datetime 
         return None
 
 
-def datetime_from_string(
-    value: str | None,
-    auto_date: bool = False,
-) -> date | datetime | None:
+def datetime_from_string(value: str | None) -> datetime | None:
     """Parse a DocuWare timestamp into local time without a time zone.
 
     Returns None for a missing date. One document with a corrupted date would
     otherwise make a whole search result unusable.
     """
-    dt = _parse_timestamp(value)
-    if dt is None:
-        return None
-    if auto_date and not any([dt.hour, dt.minute, dt.second, dt.microsecond]):
-        return dt.date()
-    return dt
+    return _parse_timestamp(value)
 
 
 def date_from_string(value: str | None) -> date | None:
