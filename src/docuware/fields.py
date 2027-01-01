@@ -8,10 +8,6 @@ FieldValueConfigT = dict[str, Any]
 
 
 class FieldValue:
-    TYPE_TABLE: cidict.CaseInsensitiveDict[type[FieldValue]] = (
-        cidict.CaseInsensitiveDict()
-    )
-
     def __init__(self, config: FieldValueConfigT):
         self.name: str = str(config.get("FieldLabel") or "")
         self.id: str = str(config.get("FieldName") or "")
@@ -22,9 +18,8 @@ class FieldValue:
 
     @staticmethod
     def from_config(config: FieldValueConfigT) -> FieldValue:
-        content_type = config.get("ItemElementName")
-        cls = FieldValue.TYPE_TABLE.get(content_type or "?")
-        return cls(config) if cls else FieldValue(config)
+        cls = _BY_TYPE.get(config.get("ItemElementName") or "", FieldValue)
+        return cls(config)
 
     def __str__(self) -> str:
         return f"Value '{self.name}' [{self.id}, {self.content_type}] = '{self.value}'"
@@ -90,7 +85,7 @@ class DateTimeFieldValue(FieldValue):
         return f"{self.content_type} '{self.name}' [{self.id}] = {self.value}"
 
 
-FieldValue.TYPE_TABLE = cidict.CaseInsensitiveDict[type[FieldValue]](
+_BY_TYPE = cidict.CaseInsensitiveDict[type[FieldValue]](
     {
         "Date": DateTimeFieldValue,
         "DateTime": DateTimeFieldValue,

@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import re
 import warnings
-from collections.abc import Generator
+from collections.abc import Iterator
 from typing import TYPE_CHECKING, Any
 
 import httpx2
@@ -85,14 +85,11 @@ class User:
         self._full_name = None
 
     @property
-    def groups(self) -> Generator[Group, None, None]:
-        if self.organization and self.endpoints:
-            result = self.organization.client.conn.get_json(self.endpoints["groups"])
-            return (
-                Group.from_response(g, self.organization) for g in result.get("Item", [])
-            )
-        else:
-            return (Group("") for _ in [])
+    def groups(self) -> Iterator[Group]:
+        if not self.organization or not self.endpoints:
+            return iter(())
+        result = self.organization.client.conn.get_json(self.endpoints["groups"])
+        return (Group.from_response(g, self.organization) for g in result.get("Item", []))
 
     def make_db_name(self) -> str:
         n = "".join([n for n in [self._last_name, self._first_name] if n]) or self.name
@@ -189,7 +186,7 @@ class Users:
     def __init__(self, organization: Organization):
         self.organization = organization
 
-    def __iter__(self) -> Generator[User, None, None]:
+    def __iter__(self) -> Iterator[User]:
         result = self.organization.conn.get_json(self.organization.endpoints["users"])
         return (
             User.from_response(user, self.organization) for user in result.get("User", [])
@@ -252,9 +249,9 @@ class Group:
         return g
 
     @property
-    def users(self) -> Generator[User, None, None]:
+    def users(self) -> Iterator[User]:
         if not self.organization or not self.endpoints:
-            return (User("") for _ in [])
+            return iter(())
         result = self.organization.client.conn.get_json(self.endpoints["users"])
         return (User.from_response(u, self.organization) for u in result.get("User", []))
 
@@ -301,7 +298,7 @@ class Groups:
     def __init__(self, organization: Organization):
         self.organization = organization
 
-    def __iter__(self) -> Generator[Group, None, None]:
+    def __iter__(self) -> Iterator[Group]:
         result = self.organization.client.conn.get_json(
             self.organization.endpoints["groups"],
         )

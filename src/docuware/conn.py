@@ -180,6 +180,17 @@ class Connection(types.ConnectionP):
                 resp = self.session.request(method, url, **kwargs)
         return resp
 
+    def _send(self, method: str, path: str, **request: Any) -> httpx2.Response:
+        """Send a request and raise for any other status than success."""
+        url = self.make_url(path)
+        resp = self._request(method, url, **request)
+        _raise_for_status(resp, url, method)
+        return resp
+
+    def _decode(self, resp: httpx2.Response) -> Any:
+        loads = cijson.loads if self._case_insensitive else stdjson.loads
+        return loads(resp.text)
+
     def post(
         self,
         path: str,
@@ -189,18 +200,15 @@ class Connection(types.ConnectionP):
         files: dict[str, Any] | None = None,
         params: dict[str, str] | None = None,
     ) -> httpx2.Response:
-        url = self.make_url(path)
-        resp = self._request(
+        return self._send(
             "POST",
-            url,
+            path,
             headers=headers,
             json=json,
             data=data,
             files=files,
             params=params,
         )
-        _raise_for_status(resp, url, "POST")
-        return resp
 
     def post_json(
         self,
@@ -208,14 +216,10 @@ class Connection(types.ConnectionP):
         headers: dict[str, str] | None = None,
         json: dict[str, Any] | None = None,
         data: dict[str, Any] | str | bytes | None = None,
+        params: dict[str, str] | None = None,
     ) -> Any:
-        headers = {**headers, **ACCEPT_JSON} if headers else ACCEPT_JSON
-        resp = self.post(path, headers=headers, json=json, data=data)
-        return (
-            cijson.loads(resp.text)
-            if self._case_insensitive
-            else stdjson.loads(resp.text)
-        )
+        headers = {**(headers or {}), **ACCEPT_JSON}
+        return self._decode(self.post(path, headers, json, data, params=params))
 
     def post_text(
         self,
@@ -223,9 +227,10 @@ class Connection(types.ConnectionP):
         headers: dict[str, str] | None = None,
         json: dict[str, Any] | None = None,
         data: dict[str, Any] | str | bytes | None = None,
+        params: dict[str, str] | None = None,
     ) -> str:
-        headers = {**headers, **ACCEPT_TEXT} if headers else ACCEPT_TEXT
-        return self.post(path, headers=headers, json=json, data=data).text
+        headers = {**(headers or {}), **ACCEPT_TEXT}
+        return self.post(path, headers, json, data, params=params).text
 
     def put(
         self,
@@ -235,17 +240,14 @@ class Connection(types.ConnectionP):
         json: dict[str, Any] | None = None,
         data: dict[str, Any] | str | bytes | None = None,
     ) -> httpx2.Response:
-        url = self.make_url(path)
-        resp = self._request(
+        return self._send(
             "PUT",
-            url,
+            path,
             headers=headers,
+            params=params,
             json=json,
             data=data,
-            params=params,
         )
-        _raise_for_status(resp, url, "PUT")
-        return resp
 
     def put_json(
         self,
@@ -255,13 +257,8 @@ class Connection(types.ConnectionP):
         json: dict[str, Any] | None = None,
         data: dict[str, Any] | str | bytes | None = None,
     ) -> Any:
-        headers = {**headers, **ACCEPT_JSON} if headers else ACCEPT_JSON
-        resp = self.put(path, headers=headers, params=params, json=json, data=data)
-        return (
-            cijson.loads(resp.text)
-            if self._case_insensitive
-            else stdjson.loads(resp.text)
-        )
+        headers = {**(headers or {}), **ACCEPT_JSON}
+        return self._decode(self.put(path, headers, params, json, data))
 
     def put_text(
         self,
@@ -271,8 +268,8 @@ class Connection(types.ConnectionP):
         json: dict[str, Any] | None = None,
         data: dict[str, Any] | str | bytes | None = None,
     ) -> str:
-        headers = {**headers, **ACCEPT_TEXT} if headers else ACCEPT_TEXT
-        return self.put(path, headers=headers, params=params, json=json, data=data).text
+        headers = {**(headers or {}), **ACCEPT_TEXT}
+        return self.put(path, headers, params, json, data).text
 
     def get(
         self,
@@ -280,28 +277,30 @@ class Connection(types.ConnectionP):
         headers: dict[str, str] | None = None,
         params: dict[str, str] | None = None,
     ) -> httpx2.Response:
-        url = self.make_url(path)
-        resp = self._request(
+        return self._send(
             "GET",
-            url,
+            path,
             headers=headers,
             params=params,
         )
-        _raise_for_status(resp, url, "GET")
-        return resp
 
-    def get_json(self, path: str, headers: dict[str, str] | None = None) -> Any:
-        headers = {**headers, **ACCEPT_JSON} if headers else ACCEPT_JSON
-        resp = self.get(path, headers=headers)
-        return (
-            cijson.loads(resp.text)
-            if self._case_insensitive
-            else stdjson.loads(resp.text)
-        )
+    def get_json(
+        self,
+        path: str,
+        headers: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
+    ) -> Any:
+        headers = {**(headers or {}), **ACCEPT_JSON}
+        return self._decode(self.get(path, headers, params))
 
-    def get_text(self, path: str, headers: dict[str, str] | None = None) -> str:
-        headers = {**headers, **ACCEPT_TEXT} if headers else ACCEPT_TEXT
-        return self.get(path, headers=headers).text
+    def get_text(
+        self,
+        path: str,
+        headers: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
+    ) -> str:
+        headers = {**(headers or {}), **ACCEPT_TEXT}
+        return self.get(path, headers, params).text
 
     def delete(
         self,
@@ -309,15 +308,12 @@ class Connection(types.ConnectionP):
         headers: dict[str, str] | None = None,
         params: dict[str, str] | None = None,
     ) -> httpx2.Response:
-        url = self.make_url(path)
-        resp = self._request(
+        return self._send(
             "DELETE",
-            url,
+            path,
             headers=headers,
             params=params,
         )
-        _raise_for_status(resp, url, "DELETE")
-        return resp
 
     def get_bytes(
         self,
@@ -325,14 +321,8 @@ class Connection(types.ConnectionP):
         mime_type: str | None = None,
         params: dict[str, str] | None = None,
     ) -> tuple[bytes, str, str]:
-        url = self.make_url(path)
-        resp = self._request(
-            "GET",
-            url,
-            headers={"Accept": mime_type if mime_type else "*/*"},
-            params=params,
-        )
-        _raise_for_status(resp, url, "GET")
+        headers = {"Accept": mime_type or "*/*"}
+        resp = self.get(path, headers, params)
         content_type = resp.headers.get("Content-Type", "application/octet-stream")
         content_length = resp.headers.get("Content-Length")
         filename = parser.content_disposition_filename(
@@ -347,7 +337,7 @@ class Connection(types.ConnectionP):
         ):
             raise errors.ResourceError(
                 f"Unexpected content length: expected {content_length}, got {len(resp.content)}",
-                url=url,
+                url=self.make_url(path),
                 status_code=resp.status_code,
             )
         return (

@@ -45,6 +45,7 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
   raised ``NotImplementedError``
 - **`utils.datetime_from_string()`** has no parameter ``auto_date`` any more, and
   ``structs.first_item_by_class()`` is gone. The library did not use them
+- **`FieldValue.TYPE_TABLE`**, an internal table
 
 ### Deprecated
 
