@@ -7,7 +7,6 @@ import pytest
 
 from docuware import cidict, cijson
 
-
 # --- loads() / dumps() round-trip ---
 
 

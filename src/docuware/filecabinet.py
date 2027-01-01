@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Literal, Optional, Union, overload
+from typing import Any, Literal, overload
 
 from docuware import dialogs, document, structs, types
 
@@ -9,16 +9,16 @@ log = logging.getLogger(__name__)
 
 
 class FileCabinet:
-    def __init__(self, config: Dict, organization: types.OrganizationP):
+    def __init__(self, config: dict, organization: types.OrganizationP):
         self.organization = organization
         self.name = config.get("Name", "")
         self.id = config.get("Id", "")
         self.is_basket: bool = bool(config.get("IsBasket", False))
         self.endpoints = structs.Endpoints(config)
-        self._dialogs: Optional[List[types.DialogP]] = None
+        self._dialogs: list[types.DialogP] | None = None
 
     @property
-    def dialogs(self) -> List[types.DialogP]:
+    def dialogs(self) -> list[types.DialogP]:
         if self._dialogs is None:
             result = self.organization.client.conn.get_json(self.endpoints["dialogs"])
             self._dialogs = [
@@ -39,15 +39,15 @@ class FileCabinet:
         key: str,
         *,
         required: Literal[False] = False,
-    ) -> Optional[types.DialogP]: ...
+    ) -> types.DialogP | None: ...
 
-    def dialog(self, key: str, *, required: bool = False) -> Optional[types.DialogP]:
+    def dialog(self, key: str, *, required: bool = False) -> types.DialogP | None:
         return structs.first_item_by_id_or_name(self.dialogs, key, required=required)
 
     @overload
     def search_dialog(
         self,
-        key: Optional[str] = None,
+        key: str | None = None,
         *,
         required: Literal[True],
     ) -> types.SearchDialogP: ...
@@ -55,17 +55,17 @@ class FileCabinet:
     @overload
     def search_dialog(
         self,
-        key: Optional[str] = None,
+        key: str | None = None,
         *,
         required: Literal[False] = False,
-    ) -> Optional[types.SearchDialogP]: ...
+    ) -> types.SearchDialogP | None: ...
 
     def search_dialog(
         self,
-        key: Optional[str] = None,
+        key: str | None = None,
         *,
         required: bool = False,
-    ) -> Optional[types.SearchDialogP]:
+    ) -> types.SearchDialogP | None:
         search_dlgs = [
             dlg for dlg in self.dialogs if isinstance(dlg, dialogs.SearchDialog)
         ]
@@ -81,7 +81,7 @@ class FileCabinet:
 
     def create_document(
         self,
-        fields: Optional[Dict[str, Any]] = None,
+        fields: dict[str, Any] | None = None,
     ) -> document.Document:
         endpoint = self.endpoints["documents"]
 
@@ -99,7 +99,7 @@ class FileCabinet:
         # Response should comprise the created document
         return document.Document(resp, self)
 
-    def get_document(self, doc_id: Union[str, int]) -> document.Document:
+    def get_document(self, doc_id: str | int) -> document.Document:
         url = f"{self.endpoints['documents']}/{doc_id}"
         data = self.organization.client.conn.get_json(url)
         return document.Document(data, self)

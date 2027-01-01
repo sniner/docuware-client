@@ -66,6 +66,12 @@ exclude = [
 line-length = 90
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F"]
 ignore = ["E402"]
-per-file-ignores = { "__init__.py" = ["F401"] }
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
+# The commands print any error as a message
+"src/docuware/cli/dw.py" = ["BLE001"]
+"examples/*" = ["BLE001"]
+# Nested blocks keep the expected exception apart from the setup
+"tests/*" = ["BLE001", "RUF012", "SIM102", "SIM117"]

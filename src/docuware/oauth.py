@@ -24,7 +24,8 @@ import base64
 import hashlib
 import secrets
 import urllib.parse
-from typing import Any, Callable, Dict, NamedTuple, Optional, Tuple
+from collections.abc import Callable
+from typing import Any, NamedTuple
 
 import httpx
 
@@ -150,8 +151,8 @@ def _discover_oidc(
     docuware_url: str,
     *,
     verify: bool = True,
-    fetch_json: Optional[Callable[[str], Any]] = None,
-) -> Tuple[str, Any]:
+    fetch_json: Callable[[str], Any] | None = None,
+) -> tuple[str, Any]:
     """Run the two-step discovery chain and return ``(identity_url, oidc_config)``.
 
     ``fetch_json`` GETs a URL and returns the parsed JSON body; the default is
@@ -210,7 +211,7 @@ def discover_oauth_endpoints(
     docuware_url: str,
     *,
     verify: bool = True,
-    fetch_json: Optional[Callable[[str], Any]] = None,
+    fetch_json: Callable[[str], Any] | None = None,
 ) -> OAuthEndpoints:
     """Discover the OAuth2 authorization and token endpoints for a DocuWare instance.
 
@@ -272,7 +273,7 @@ def exchange_pkce_code(
     *,
     client_secret: str = "",
     verify: bool = True,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Exchange an OAuth2 authorization code for tokens.
 
     Sends a ``grant_type=authorization_code`` POST to the token endpoint and

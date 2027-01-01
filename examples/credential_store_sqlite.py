@@ -25,7 +25,7 @@ from __future__ import annotations
 import json
 import pathlib
 import sqlite3
-from typing import Any, Dict, Optional
+from typing import Any
 
 import docuware
 
@@ -62,7 +62,7 @@ class SqliteCredentialStore(docuware.CredentialStore):
         self.conn.isolation_level = None
         self.conn.execute(self._SCHEMA)
 
-    def load(self) -> Optional[Dict[str, Any]]:
+    def load(self) -> dict[str, Any] | None:
         cur = self.conn.execute(
             "SELECT bundle FROM dw_credentials WHERE key = ?",
             (self.key,),
@@ -70,7 +70,7 @@ class SqliteCredentialStore(docuware.CredentialStore):
         row = cur.fetchone()
         return json.loads(row[0]) if row else None
 
-    def save(self, bundle: Dict[str, Any]) -> None:
+    def save(self, bundle: dict[str, Any]) -> None:
         # BEGIN IMMEDIATE acquires the write lock up front so no concurrent
         # writer can sneak in between statements. For a single-statement
         # save() this is paranoid; for any save() that grows to multiple

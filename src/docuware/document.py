@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import mimetypes
 import pathlib
-from typing import IO, Any, Dict, List, Optional, Tuple, Union
+from typing import IO, Any
 
 from docuware import cijson, errors, fields, structs, textshot, types, utils
 
@@ -11,7 +11,7 @@ log = logging.getLogger(__name__)
 
 
 class Document:
-    def __init__(self, config: Dict, file_cabinet: types.FileCabinetP):
+    def __init__(self, config: dict, file_cabinet: types.FileCabinetP):
         self.file_cabinet = file_cabinet
         self.id = config.get("Id")
         self.title = config.get("Title")
@@ -26,7 +26,7 @@ class Document:
         self._set_fields(config.get("Fields", []))
         self._deleted: bool = False
 
-    def _set_fields(self, configs: List[Dict]) -> None:
+    def _set_fields(self, configs: list[dict]) -> None:
         self.fields = [fields.FieldValue.from_config(f) for f in configs]
 
     def _assert_alive(self) -> None:
@@ -40,8 +40,8 @@ class Document:
     def field(
         self,
         key: str,
-        default: Optional[Any] = None,
-    ) -> Optional[fields.FieldValue]:
+        default: Any | None = None,
+    ) -> fields.FieldValue | None:
         return structs.first_item_by_id_or_name(self.fields, key, default=default)
 
     @staticmethod
@@ -49,7 +49,7 @@ class Document:
         client: types.DocuwareClientP,
         endpoint: str,
         keep_annotations: bool = True,
-    ) -> Tuple[bytes, str, str]:
+    ) -> tuple[bytes, str, str]:
         return client.conn.get_bytes(
             endpoint,
             params={
@@ -58,11 +58,11 @@ class Document:
             },
         )
 
-    def thumbnail(self) -> Tuple[bytes, str, str]:
+    def thumbnail(self) -> tuple[bytes, str, str]:
         self._assert_alive()
         return self.client.conn.get_bytes(self.endpoints["thumbnail"])
 
-    def download(self, keep_annotations: bool = True) -> Tuple[bytes, str, str]:
+    def download(self, keep_annotations: bool = True) -> tuple[bytes, str, str]:
         self._assert_alive()
         return Document._download(
             self.client,
@@ -70,7 +70,7 @@ class Document:
             keep_annotations=keep_annotations,
         )
 
-    def download_all(self) -> Tuple[bytes, str, str]:
+    def download_all(self) -> tuple[bytes, str, str]:
         self._assert_alive()
         return self.client.conn.get_bytes(self.endpoints["downloadAsArchive"])
 
@@ -80,7 +80,7 @@ class Document:
         self.client.conn.delete(self.endpoints["self"], headers=headers)
         self._deleted = True
 
-    def update(self, fields: Dict[str, Any]) -> Document:
+    def update(self, fields: dict[str, Any]) -> Document:
         self._assert_alive()
         json_fields = []
         for key, value in fields.items():
@@ -110,7 +110,7 @@ class Document:
 
     def upload_attachment(
         self,
-        file: Union[pathlib.Path, str, IO[bytes]],
+        file: pathlib.Path | str | IO[bytes],
     ) -> DocumentAttachment:
         self._assert_alive()
         # New sections are posted to the "files" relation; older server
@@ -132,7 +132,7 @@ class Document:
             filename = utils.nfc(path.name)
             guessed, _ = mimetypes.guess_type(path)
             mime_type = guessed or mime_type
-            opened_file = open(path, "rb")
+            opened_file = open(path, "rb")  # noqa: SIM115 (closed below)
             content = opened_file
         else:
             content = file
@@ -180,7 +180,7 @@ class Document:
 # Attachment seems more reasonable than Section. In the DocuWare context a section is
 # not a part of a file or document, but an individual attachment to the DocuWare document.
 class DocumentAttachment:
-    def __init__(self, config: Dict, document: Document):
+    def __init__(self, config: dict, document: Document):
         self.document = document
         self.content_type = config.get("ContentType")
         self.filename = config.get("OriginalFileName")
@@ -200,7 +200,7 @@ class DocumentAttachment:
             config = self.client.conn.get_json(self.endpoints["self"])
             self.endpoints = structs.Endpoints(config)
 
-    def download(self, keep_annotations: bool = False) -> Tuple[bytes, str, str]:
+    def download(self, keep_annotations: bool = False) -> tuple[bytes, str, str]:
         self._fetch_endpoints()
         data, mime, filename = Document._download(
             self.client,

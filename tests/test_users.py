@@ -206,7 +206,7 @@ class TestUserActiveSetter(unittest.TestCase):
 
 class TestUserGroups(unittest.TestCase):
     def test_user_groups_returns_generator(self):
-        mock_org, mock_conn = _make_org(
+        mock_org, _mock_conn = _make_org(
             get_json_return={"Item": [{"Name": "Admins", "Id": "g1", "Links": []}]},
         )
         u = _make_user(org=mock_org)
@@ -240,7 +240,7 @@ class TestUserGroupMembership(unittest.TestCase):
 
 class TestUsers(unittest.TestCase):
     def test_users_iter_yields_users(self):
-        mock_org, mock_conn = _make_org(
+        mock_org, _mock_conn = _make_org(
             get_json_return={
                 "User": [
                     {"Id": "1", "Name": "Alice", "Links": []},
@@ -254,7 +254,7 @@ class TestUsers(unittest.TestCase):
         self.assertEqual(result[0].id, "1")
 
     def test_users_getitem_by_name(self):
-        mock_org, mock_conn = _make_org(
+        mock_org, _mock_conn = _make_org(
             get_json_return={"User": [{"Id": "1", "Name": "Alice", "Links": []}]},
         )
         user_list = users.Users(mock_org)
@@ -314,7 +314,7 @@ class TestGroup(unittest.TestCase):
         self.assertIs(g.organization, mock_org)
 
     def test_group_users_returns_generator(self):
-        mock_org, mock_conn = _make_org(
+        mock_org, _mock_conn = _make_org(
             get_json_return={"User": [{"Id": "1", "Name": "Alice", "Links": []}]},
         )
         g = users.Group.from_response(
@@ -385,7 +385,7 @@ class TestGroup(unittest.TestCase):
 
 class TestGroups(unittest.TestCase):
     def test_groups_iter_yields_groups(self):
-        mock_org, mock_conn = _make_org(
+        mock_org, _mock_conn = _make_org(
             get_json_return={
                 "Item": [
                     {"Id": "g1", "Name": "Admins", "Links": []},
@@ -399,7 +399,7 @@ class TestGroups(unittest.TestCase):
         self.assertEqual(result[0].id, "g1")
 
     def test_groups_get_by_name(self):
-        mock_org, mock_conn = _make_org(
+        mock_org, _mock_conn = _make_org(
             get_json_return={"Item": [{"Id": "g1", "Name": "Admins", "Links": []}]},
         )
         group_list = users.Groups(mock_org)
@@ -408,7 +408,7 @@ class TestGroups(unittest.TestCase):
         self.assertEqual(g.name, "Admins")
 
     def test_groups_get_not_found_returns_default(self):
-        mock_org, mock_conn = _make_org(get_json_return={"Item": []})
+        mock_org, _mock_conn = _make_org(get_json_return={"Item": []})
         group_list = users.Groups(mock_org)
         self.assertIsNone(group_list.get("Nonexistent"))
 

@@ -1,16 +1,10 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from decimal import Decimal
 from typing import (
     Any,
-    Dict,
-    Iterable,
-    List,
-    Optional,
-    Tuple,
-    Type,
-    Union,
     overload,
 )
 
@@ -28,20 +22,20 @@ EMPTY_ENDPOINT_TABLE = Endpoints(config={})
 
 
 class ResourcePattern:
-    def __init__(self, config: Union[Dict[str, str], cidict.CaseInsensitiveDict[str]]):
+    def __init__(self, config: dict[str, str] | cidict.CaseInsensitiveDict[str]):
         self.name = config.get("Name") or "UndefinedResourcePattern"
         self.pattern = config.get("UriPattern") or ""
         self._fields = None
 
     @property
-    def fields(self) -> List[str]:
+    def fields(self) -> list[str]:
         if self._fields is None:
             self._fields = re.findall(r"\{(\w+)\}", self.pattern)
         return self._fields
 
     def apply(
         self,
-        data: Union[Dict[str, str], cidict.CaseInsensitiveDict[str]],
+        data: dict[str, str] | cidict.CaseInsensitiveDict[str],
         strict: bool = False,
     ) -> str:
         s = self.pattern
@@ -50,7 +44,7 @@ class ResourcePattern:
             # metacharacters in keys and backslashes in values stay literal.
             s, n = re.subn(
                 "\\{" + re.escape(name) + "\\}",
-                lambda _match: value,
+                lambda _match, value=value: value,
                 s,
                 flags=re.IGNORECASE,
             )
@@ -76,7 +70,7 @@ class ResourcePattern:
 
 
 class Resources(cidict.CaseInsensitiveDict[ResourcePattern]):
-    def __init__(self, config: Union[Dict, cidict.CaseInsensitiveDict]):
+    def __init__(self, config: dict | cidict.CaseInsensitiveDict):
         super().__init__()
         for rc in config.get("Resources") or []:
             r = ResourcePattern(rc)
@@ -86,7 +80,7 @@ class Resources(cidict.CaseInsensitiveDict[ResourcePattern]):
 EMPTY_RESOURCE_TABLE = Resources(config={})
 
 
-def python_to_dw_field(value: Any) -> Tuple[str, Any]:
+def python_to_dw_field(value: Any) -> tuple[str, Any]:
     """Map a Python value to a DocuWare field type name and serialized value.
 
     Returns a tuple of (type_name, serialized_value) where type_name is the
@@ -138,9 +132,9 @@ def first_item_by_id_or_name(
     items: Iterable[types.IdNameT],
     key: str,
     *,
-    default: Optional[types.IdNameT] = None,
+    default: types.IdNameT | None = None,
     required: bool = False,
-) -> Optional[types.IdNameT]:
+) -> types.IdNameT | None:
     name = utils.name_key(key)
     for item in items:
         i_id = getattr(item, "id", None)
@@ -158,7 +152,7 @@ def first_item_by_id_or_name(
 @overload
 def first_item_by_class(
     items: Iterable[types.IdNameT],
-    cls: Type,
+    cls: type,
     *,
     default: types.IdNameT,
     required: bool = False,
@@ -168,7 +162,7 @@ def first_item_by_class(
 @overload
 def first_item_by_class(
     items: Iterable[types.IdNameT],
-    cls: Type,
+    cls: type,
     *,
     default: None = None,
     required: bool = True,
@@ -177,11 +171,11 @@ def first_item_by_class(
 
 def first_item_by_class(
     items: Iterable[types.IdNameT],
-    cls: Type,
+    cls: type,
     *,
-    default: Optional[types.IdNameT] = None,
+    default: types.IdNameT | None = None,
     required: bool = False,
-) -> Optional[types.IdNameT]:
+) -> types.IdNameT | None:
     for item in items:
         if isinstance(item, cls):
             return item

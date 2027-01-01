@@ -1,17 +1,17 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Type
+from typing import Any
 
 from docuware import cidict, errors, utils
 
 log = logging.getLogger(__name__)
 
-FieldValueConfigT = Dict[str, Any]
+FieldValueConfigT = dict[str, Any]
 
 
 class FieldValue:
-    TYPE_TABLE: cidict.CaseInsensitiveDict[Type[FieldValue]] = (
+    TYPE_TABLE: cidict.CaseInsensitiveDict[type[FieldValue]] = (
         cidict.CaseInsensitiveDict()
     )
 
@@ -93,7 +93,7 @@ class DateTimeFieldValue(FieldValue):
         return f"{self.content_type} '{self.name}' [{self.id}] = {self.value}"
 
 
-FieldValue.TYPE_TABLE = cidict.CaseInsensitiveDict[Type[FieldValue]](
+FieldValue.TYPE_TABLE = cidict.CaseInsensitiveDict[type[FieldValue]](
     {
         "Date": DateTimeFieldValue,
         "DateTime": DateTimeFieldValue,

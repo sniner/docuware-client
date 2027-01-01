@@ -4,16 +4,18 @@ Case-insensitive dictionary.
 
 from __future__ import annotations
 
-from collections.abc import ItemsView, KeysView, MutableMapping, ValuesView
+from collections.abc import (
+    Generator,
+    ItemsView,
+    Iterator,
+    KeysView,
+    MutableMapping,
+    ValuesView,
+)
 from typing import (
     Any,
-    Dict,
-    Generator,
     Generic,
-    Optional,
-    Tuple,
     TypeVar,
-    Union,
     overload,
 )
 
@@ -23,7 +25,7 @@ T = TypeVar("T")
 
 class CaseInsensitiveDict(MutableMapping[str, VT], Generic[VT]):
     def __init__(self, initial_values: Any = None, **kwargs: VT) -> None:
-        self._items: Dict[str, Tuple[str, VT]] = dict()
+        self._items: dict[str, tuple[str, VT]] = {}
         if initial_values is not None:
             if isinstance(initial_values, (dict, CaseInsensitiveDict)):
                 for key, value in initial_values.items():
@@ -52,7 +54,7 @@ class CaseInsensitiveDict(MutableMapping[str, VT], Generic[VT]):
     def __setitem__(self, key: str, value: VT) -> None:
         self._items[self._strip_case(key)] = (key, value)
 
-    def __iter__(self) -> Generator[str, None, None]:
+    def __iter__(self) -> Iterator[str]:
         return (item[0] for item in self._items.values())
 
     def __delitem__(self, key: str) -> None:
@@ -61,16 +63,16 @@ class CaseInsensitiveDict(MutableMapping[str, VT], Generic[VT]):
     def __len__(self) -> int:
         return len(self._items)
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, CaseInsensitiveDict):
             return NotImplemented
         return dict(self.case_insensitive_items()) == dict(other.case_insensitive_items())
 
     @overload
-    def get(self, key: str) -> Optional[VT]: ...
+    def get(self, key: str) -> VT | None: ...
 
     @overload
-    def get(self, key: str, default: Union[VT, T]) -> Union[VT, T]: ...
+    def get(self, key: str, default: VT | T) -> VT | T: ...
 
     def get(self, key: str, default: Any = None) -> Any:
         try:
@@ -87,7 +89,7 @@ class CaseInsensitiveDict(MutableMapping[str, VT], Generic[VT]):
     def values(self) -> ValuesView[VT]:
         return ValuesView(self)
 
-    def case_insensitive_items(self) -> Generator[Tuple[str, VT], None, None]:
+    def case_insensitive_items(self) -> Generator[tuple[str, VT], None, None]:
         return ((k, v[1]) for (k, v) in self._items.items())
 
     def copy(self) -> CaseInsensitiveDict[VT]:

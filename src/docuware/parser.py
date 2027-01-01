@@ -4,7 +4,6 @@ import collections
 import enum
 from email.message import Message
 from email.utils import collapse_rfc2231_value
-from typing import List, Optional, Tuple
 
 from docuware import errors
 
@@ -15,23 +14,23 @@ class CharReader:
         self._itext = iter(text)
         self._unget_buffer = collections.deque()
 
-    def getch(self) -> Optional[str]:
+    def getch(self) -> str | None:
         if self._unget_buffer:
             return self._unget_buffer.popleft()
         else:
             return next(self._itext, None)
 
-    def ungetch(self, char: Optional[str]) -> None:
+    def ungetch(self, char: str | None) -> None:
         if char is not None:
             self._unget_buffer.append(char)
 
-    def peekch(self) -> Optional[str]:
+    def peekch(self) -> str | None:
         ch = self.getch()
         self.ungetch(ch)
         return ch
 
     def __repr__(self) -> str:
-        return f"CharReader({repr(self.text)})"
+        return f"CharReader({self.text!r})"
 
 
 class _SCState(enum.IntEnum):
@@ -44,7 +43,7 @@ class _SCState(enum.IntEnum):
     AFTER_VALUE = 30
 
 
-def content_disposition_filename(header: str) -> Optional[str]:
+def content_disposition_filename(header: str) -> str | None:
     """Return the filename of a Content-Disposition header value, or None.
 
     DocuWare sends the name twice: ``filename`` with non-ASCII characters replaced
@@ -63,7 +62,7 @@ def content_disposition_filename(header: str) -> Optional[str]:
     return collapse_rfc2231_value((encoded or values)[0]).lstrip('"')
 
 
-def parse_search_condition(text: str) -> Tuple[str, List[str]]:
+def parse_search_condition(text: str) -> tuple[str, list[str]]:
     r"""
     Parser for search conditions. Examples:
         fieldname=keyword

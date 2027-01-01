@@ -36,7 +36,7 @@ import logging
 import pathlib
 import warnings
 from abc import ABC, abstractmethod
-from typing import Any, Dict, Optional, Union
+from typing import Any
 
 from docuware.utils import atomic_json_write, default_credentials_file
 
@@ -58,14 +58,14 @@ class CredentialStore(ABC):
     """
 
     @abstractmethod
-    def load(self) -> Optional[Dict[str, Any]]:
+    def load(self) -> dict[str, Any] | None:
         """Return the stored credential bundle, or ``None`` if nothing stored.
 
         Bundle keys depend on ``method`` — see the module docstring.
         """
 
     @abstractmethod
-    def save(self, bundle: Dict[str, Any]) -> None:
+    def save(self, bundle: dict[str, Any]) -> None:
         """Persist the given credential bundle. MUST be atomic.
 
         Called after the initial login (seed) and after every successful
@@ -84,12 +84,12 @@ class JsonFileCredentialStore(CredentialStore):
     the legacy ``connect(credentials_file=...)`` path uses.
     """
 
-    def __init__(self, path: Optional[Union[str, pathlib.Path]] = None) -> None:
+    def __init__(self, path: str | pathlib.Path | None = None) -> None:
         if path is None:
             path = default_credentials_file()
         self.path = pathlib.Path(path).expanduser()
 
-    def load(self) -> Optional[Dict[str, Any]]:
+    def load(self) -> dict[str, Any] | None:
         if not self.path.exists():
             return None
         try:
@@ -99,7 +99,7 @@ class JsonFileCredentialStore(CredentialStore):
             log.warning("Failed to load credentials from %s: %s", self.path, exc)
             return None
 
-    def save(self, bundle: Dict[str, Any]) -> None:
+    def save(self, bundle: dict[str, Any]) -> None:
         atomic_json_write(self.path, bundle, indent=4)
 
 

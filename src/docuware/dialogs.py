@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterator, Sequence
 from datetime import date
-from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple, Union
+from typing import Any, ClassVar
 
 from docuware import document, errors, fields, parser, structs, types, utils
 
@@ -11,7 +12,7 @@ from docuware.types import Operation, QuoteMode
 
 log = logging.getLogger(__name__)
 
-_QUOTE_CHARS: Dict[QuoteMode, frozenset] = {
+_QUOTE_CHARS: dict[QuoteMode, frozenset] = {
     QuoteMode.NONE: frozenset(),
     QuoteMode.PARTIAL: frozenset('()"'),
     QuoteMode.ALL: frozenset('()"?*'),
@@ -19,7 +20,7 @@ _QUOTE_CHARS: Dict[QuoteMode, frozenset] = {
 
 
 class Dialog:
-    def __init__(self, config: Dict, file_cabinet: types.FileCabinetP):
+    def __init__(self, config: dict, file_cabinet: types.FileCabinetP):
         self.file_cabinet = file_cabinet
         self.client = file_cabinet.organization.client
         # DisplayName is optional in the XSD; fall back to Id so name is never empty
@@ -29,10 +30,10 @@ class Dialog:
         self.is_default: bool = bool(config.get("IsDefault", False))
         self.associated_dialog_id: str = config.get("AssignedDialogId", "")
         self.endpoints = structs.Endpoints(config)
-        self._fields: Optional[Dict[str, types.SearchFieldP]] = None
+        self._fields: dict[str, types.SearchFieldP] | None = None
 
     @staticmethod
-    def from_config(config: Dict, file_cabinet: types.FileCabinetP) -> Dialog:
+    def from_config(config: dict, file_cabinet: types.FileCabinetP) -> Dialog:
         dlg_type = config.get("Type")
         if dlg_type == "Search":
             return SearchDialog(config, file_cabinet)
@@ -58,17 +59,17 @@ class Dialog:
         }
         self._on_loaded(config)
 
-    def _on_loaded(self, config: Dict) -> None:
+    def _on_loaded(self, config: dict) -> None:
         """Hook called after _load() populates fields. Override in subclasses."""
 
     @property
-    def associated_dialog(self) -> Optional[types.DialogP]:
+    def associated_dialog(self) -> types.DialogP | None:
         if not self.associated_dialog_id:
             return None
         return self.file_cabinet.dialog(self.associated_dialog_id)
 
     @property
-    def fields(self) -> Dict[str, types.SearchFieldP]:
+    def fields(self) -> dict[str, types.SearchFieldP]:
         return {}
 
     def __str__(self) -> str:
@@ -77,7 +78,7 @@ class Dialog:
 
 class StoreDialog(Dialog):
     @property
-    def fields(self) -> Dict[str, types.SearchFieldP]:
+    def fields(self) -> dict[str, types.SearchFieldP]:
         self._load()
         return self._fields or {}
 
@@ -96,17 +97,17 @@ class ResultTree(Dialog):
 
 class TaskListDialog(Dialog):
     @property
-    def fields(self) -> Dict[str, types.SearchFieldP]:
+    def fields(self) -> dict[str, types.SearchFieldP]:
         self._load()
         return self._fields or {}
 
 
 class SearchDialog(Dialog):
-    def __init__(self, config: Dict, file_cabinet: types.FileCabinetP):
+    def __init__(self, config: dict, file_cabinet: types.FileCabinetP):
         super().__init__(config, file_cabinet)
-        self._query: Optional[SearchQuery] = None
+        self._query: SearchQuery | None = None
 
-    def _on_loaded(self, config: Dict) -> None:
+    def _on_loaded(self, config: dict) -> None:
         query_config = config.get("Query", {})
         q_endpoints = structs.Endpoints(query_config)
         if "dialogExpression" not in q_endpoints:
@@ -115,15 +116,15 @@ class SearchDialog(Dialog):
         self._query = SearchQuery(query_config, self)
 
     @property
-    def fields(self) -> Dict[str, types.SearchFieldP]:
+    def fields(self) -> dict[str, types.SearchFieldP]:
         self._load()
         return self._fields or {}
 
     def search(
         self,
         conditions: types.SearchConditionsT,
-        operation: Optional[Union[str, Operation]] = None,
-        order_by: Optional[types.OrderByT] = None,
+        operation: str | Operation | None = None,
+        order_by: types.OrderByT | None = None,
         quote: QuoteMode = QuoteMode.PARTIAL,
     ) -> SearchResult:
         self._load()
@@ -137,15 +138,15 @@ class SearchDialog(Dialog):
 
 
 class SearchField:
-    def __init__(self, config: Dict, dialog: Dialog):
+    def __init__(self, config: dict, dialog: Dialog):
         self.dialog = dialog
         self.id: str = config.get("DBFieldName", "")
         self.name: str = config.get("DlgLabel", self.id)
         self.length: int = config.get("Length", -1)
-        self.type: Optional[str] = config.get("DWFieldType")
+        self.type: str | None = config.get("DWFieldType")
         self.endpoints = structs.Endpoints(config)
 
-    def values(self) -> List[Any]:
+    def values(self) -> list[Any]:
         if "simpleSelectList" in self.endpoints:
             result = self.dialog.client.conn.get_json(self.endpoints["simpleSelectList"])
             return result.get("Value", [])
@@ -160,8 +161,8 @@ class SearchField:
 
 class ConditionParser:
     def __init__(self, dialog: SearchDialog):
-        self.fields_by_name: Dict[str, types.SearchFieldP] = {}
-        self.fields_by_id: Dict[str, types.SearchFieldP] = {}
+        self.fields_by_name: dict[str, types.SearchFieldP] = {}
+        self.fields_by_id: dict[str, types.SearchFieldP] = {}
         for field in dialog.fields.values():
             self.fields_by_name[utils.name_key(field.name)] = field
             self.fields_by_id[utils.name_key(field.id)] = field
@@ -187,11 +188,11 @@ class ConditionParser:
     def _term(
         self,
         name: str,
-        value: Union[str, Sequence[Optional[str]]],
+        value: str | Sequence[str | None],
         quote: QuoteMode = QuoteMode.NONE,
-    ) -> Tuple[str, List[Optional[str]]]:
+    ) -> tuple[str, list[str | None]]:
         field = self.field_by_name(name)
-        converted: List[Optional[str]]
+        converted: list[str | None]
         if isinstance(value, (list, tuple)):
             if len(value) == 2 and (value[0] is None or value[1] is None):
                 # Open-ended range: keep None as None so JSON serialises it
@@ -208,22 +209,22 @@ class ConditionParser:
 
     def parse_list(
         self,
-        conditions: Union[List[str], Tuple[str]],
-    ) -> List[Tuple[str, List[Optional[str]]]]:
+        conditions: list[str] | tuple[str],
+    ) -> list[tuple[str, list[str | None]]]:
         return [self._term(*parser.parse_search_condition(c)) for c in conditions]
 
     def parse_dict(
         self,
-        conditions: Dict[str, Union[str, List[Optional[str]]]],
+        conditions: dict[str, str | list[str | None]],
         quote: QuoteMode = QuoteMode.PARTIAL,
-    ) -> List[Tuple[str, List[Optional[str]]]]:
+    ) -> list[tuple[str, list[str | None]]]:
         return [self._term(k, v, quote) for k, v in conditions.items()]
 
     def parse(
         self,
         conditions: types.SearchConditionsT,
         quote: QuoteMode = QuoteMode.PARTIAL,
-    ) -> List[Tuple[str, List[Optional[str]]]]:
+    ) -> list[tuple[str, list[str | None]]]:
         if isinstance(conditions, str):
             return self.parse_list([conditions])
         elif isinstance(conditions, (list, tuple)):
@@ -233,7 +234,7 @@ class ConditionParser:
 
 
 class SearchQuery:
-    def __init__(self, config: Dict, dialog: SearchDialog):
+    def __init__(self, config: dict, dialog: SearchDialog):
         self.dialog = dialog
         self.force_refresh = config.get("ForceRefresh", False)
         self.exclude_system_fields = config.get("ExcludeSystemFields", False)
@@ -247,7 +248,7 @@ class SearchQuery:
     def conn(self) -> types.ConnectionP:
         return self.dialog.client.conn
 
-    _DIRECTION_MAP = {
+    _DIRECTION_MAP: ClassVar[dict[str, str]] = {
         "asc": "Asc",
         "ascending": "Asc",
         "desc": "Desc",
@@ -255,9 +256,9 @@ class SearchQuery:
         "default": "Default",
     }
 
-    def _build_sort_order(self, order_by: types.OrderByT) -> List[Dict[str, str]]:
+    def _build_sort_order(self, order_by: types.OrderByT) -> list[dict[str, str]]:
         """Resolve field names and normalise directions for SortOrder body element."""
-        result: List[Dict[str, str]] = []
+        result: list[dict[str, str]] = []
         for field_name, direction in order_by:
             field = self.cond_parser.field_by_name(field_name)
             key = (direction or "asc").strip().lower()
@@ -271,8 +272,8 @@ class SearchQuery:
     def search(
         self,
         conditions: types.SearchConditionsT,
-        operation: Optional[Union[str, Operation]] = None,
-        order_by: Optional[types.OrderByT] = None,
+        operation: str | Operation | None = None,
+        order_by: types.OrderByT | None = None,
         quote: QuoteMode = QuoteMode.PARTIAL,
     ) -> SearchResult:
         terms = self.cond_parser.parse(conditions, quote=quote)
@@ -287,7 +288,7 @@ class SearchQuery:
                 raise errors.SearchConditionError(
                     f"Invalid operation: {operation!r} (allowed: and, or)",
                 ) from None
-        data: Dict[str, Any] = {
+        data: dict[str, Any] = {
             "Condition": [{"DBName": k, "Value": v} for k, v in terms],
             "Operation": op,
         }
@@ -312,13 +313,13 @@ class SearchResult:
     the server and re-iteration would require a new search request.
     """
 
-    def __init__(self, config: Dict, query: SearchQuery):
+    def __init__(self, config: dict, query: SearchQuery):
         self.query = query
         self.count = config.get("Count", {}).get("Value", 0)
         self.endpoints = structs.Endpoints(config)
         self.items = self._items(config)
 
-    def _items(self, config: Dict) -> Iterator[SearchResultItem]:
+    def _items(self, config: dict) -> Iterator[SearchResultItem]:
         return (SearchResultItem(item, self) for item in config.get("Items", []))
 
     def __iter__(self) -> Iterator[SearchResultItem]:
@@ -339,7 +340,7 @@ class SearchResult:
 
 
 class SearchResultItem:
-    def __init__(self, config: Dict, result: SearchResult):
+    def __init__(self, config: dict, result: SearchResult):
         self.result = result
         self.id = config.get("Id")
         self.fields = [fields.FieldValue.from_config(f) for f in config.get("Fields", [])]
@@ -349,7 +350,7 @@ class SearchResultItem:
         self.endpoints = structs.Endpoints(config)
         self._document = None
 
-    def thumbnail(self) -> Tuple[bytes, str, str]:
+    def thumbnail(self) -> tuple[bytes, str, str]:
         dw = self.result.query.dialog.client
         return dw.conn.get_bytes(self.endpoints["thumbnail"])
 

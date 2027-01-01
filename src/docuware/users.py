@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any, Dict, Generator, Optional
+from collections.abc import Generator
+from typing import Any
 
 import httpx
 
@@ -14,23 +15,23 @@ log = logging.getLogger(__name__)
 class User:
     def __init__(
         self,
-        name: Optional[str] = None,
-        first_name: Optional[str] = None,
-        last_name: Optional[str] = None,
-        salutation: Optional[str] = None,
-        email: Optional[str] = None,
-        db_name: Optional[str] = None,
+        name: str | None = None,
+        first_name: str | None = None,
+        last_name: str | None = None,
+        salutation: str | None = None,
+        email: str | None = None,
+        db_name: str | None = None,
     ):
-        self.salutation: Optional[str] = salutation
-        self.email: Optional[str] = email
-        self.db_name: Optional[str] = db_name
-        self.organization: Optional[types.OrganizationP] = None
+        self.salutation: str | None = salutation
+        self.email: str | None = email
+        self.db_name: str | None = db_name
+        self.organization: types.OrganizationP | None = None
         self.id: str = ""
-        self.endpoints: Optional[types.EndpointsP] = None
-        self._first_name: Optional[str] = first_name
-        self._last_name: Optional[str] = last_name
-        self._full_name: Optional[str] = None
-        self._active: Optional[bool] = None
+        self.endpoints: types.EndpointsP | None = None
+        self._first_name: str | None = first_name
+        self._last_name: str | None = last_name
+        self._full_name: str | None = None
+        self._active: bool | None = None
         if name:
             self.name = name
 
@@ -62,7 +63,7 @@ class User:
             self._full_name = None
 
     @property
-    def first_name(self) -> Optional[str]:
+    def first_name(self) -> str | None:
         return self._first_name
 
     @first_name.setter
@@ -71,7 +72,7 @@ class User:
         self._full_name = None
 
     @property
-    def last_name(self) -> Optional[str]:
+    def last_name(self) -> str | None:
         return self._last_name
 
     @last_name.setter
@@ -95,7 +96,7 @@ class User:
         return n[0:8].upper()
 
     @staticmethod
-    def from_response(response: Dict, organization: types.OrganizationP) -> User:
+    def from_response(response: dict, organization: types.OrganizationP) -> User:
         u = User(
             salutation=response.get("Salutation"),
             email=response.get("EMail"),
@@ -110,7 +111,7 @@ class User:
         u.organization = organization
         return u
 
-    def as_dict(self, overrides: Optional[Dict[str, Any]] = None) -> Dict[str, str]:
+    def as_dict(self, overrides: dict[str, Any] | None = None) -> dict[str, str]:
         d = {
             item[0]: item[1]
             for item in [
@@ -132,7 +133,7 @@ class User:
 
     @property
     def active(self) -> bool:
-        return True if self._active else False
+        return bool(self._active)
 
     @active.setter
     def active(self, state: bool) -> None:
@@ -181,15 +182,15 @@ class Users(types.UsersP):
     def get(
         self,
         key: str,
-        default: Optional[types.UserP] = None,
-    ) -> Optional[types.UserP]:
+        default: types.UserP | None = None,
+    ) -> types.UserP | None:
         return structs.first_item_by_id_or_name(self, key, default=default)
 
     def add(
         self,
         user: types.UserP,
-        password: Optional[str] = None,
-    ) -> Optional[types.UserP]:
+        password: str | None = None,
+    ) -> types.UserP | None:
         headers = {
             "Content-Type": "application/vnd.docuware.platform.createorganizationuser+json",
         }
@@ -217,11 +218,11 @@ class Group:
     def __init__(self, name: str):
         self.name = name
         self.id: str = ""
-        self.organization: Optional[types.OrganizationP] = None
-        self.endpoints: Optional[types.EndpointsP] = None
+        self.organization: types.OrganizationP | None = None
+        self.endpoints: types.EndpointsP | None = None
 
     @staticmethod
-    def from_response(response: Dict, organization: types.OrganizationP) -> Group:
+    def from_response(response: dict, organization: types.OrganizationP) -> Group:
         g = Group(name=response.get("Name") or "")
         g.id = str(response.get("Id") or "")
         g.endpoints = structs.Endpoints(response)
@@ -293,6 +294,6 @@ class Groups:
     def get(
         self,
         key: str,
-        default: Optional[types.GroupP] = None,
-    ) -> Optional[types.GroupP]:
+        default: types.GroupP | None = None,
+    ) -> types.GroupP | None:
         return structs.first_item_by_id_or_name(self, key, default=default)

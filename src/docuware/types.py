@@ -1,19 +1,12 @@
 from __future__ import annotations
 
 import enum
+from collections.abc import Generator, Iterator, Sequence
 from typing import (
     Any,
-    Dict,
-    Generator,
-    Iterator,
-    List,
     Literal,
-    Optional,
     Protocol,
-    Sequence,
-    Tuple,
     TypeVar,
-    Union,
     overload,
 )
 
@@ -83,90 +76,90 @@ class AuthenticatorP(Protocol):
 
 
 class ConnectionP(Protocol):
-    authenticator: Optional[AuthenticatorP]
+    authenticator: AuthenticatorP | None
     session: httpx.Client
     base_url: str
     verify_certificate: bool = True
 
     def close(self) -> None: ...
 
-    def make_path(self, path: str, query: Dict[str, str]) -> str: ...
+    def make_path(self, path: str, query: dict[str, str]) -> str: ...
 
-    def make_url(self, path: str, query: Optional[Dict[str, str]] = None) -> str: ...
+    def make_url(self, path: str, query: dict[str, str] | None = None) -> str: ...
 
     def post(
         self,
         path: str,
-        headers: Optional[Dict[str, str]] = None,
-        json: Optional[Dict[str, Any]] = None,
-        data: Optional[Union[Dict[str, Any], str, bytes]] = None,
-        files: Optional[Dict[str, Any]] = None,
-        params: Optional[Dict[str, str]] = None,
+        headers: dict[str, str] | None = None,
+        json: dict[str, Any] | None = None,
+        data: dict[str, Any] | str | bytes | None = None,
+        files: dict[str, Any] | None = None,
+        params: dict[str, str] | None = None,
     ) -> httpx.Response: ...
 
     def post_json(
         self,
         path: str,
-        headers: Optional[Dict[str, str]] = None,
-        json: Optional[Dict[str, Any]] = None,
-        data: Optional[Union[Dict[str, Any], str, bytes]] = None,
+        headers: dict[str, str] | None = None,
+        json: dict[str, Any] | None = None,
+        data: dict[str, Any] | str | bytes | None = None,
     ) -> Any: ...
 
     def post_text(
         self,
         path: str,
-        headers: Optional[Dict[str, str]] = None,
-        json: Optional[Dict[str, Any]] = None,
-        data: Optional[Union[Dict[str, Any], str, bytes]] = None,
+        headers: dict[str, str] | None = None,
+        json: dict[str, Any] | None = None,
+        data: dict[str, Any] | str | bytes | None = None,
     ) -> str: ...
 
     def put(
         self,
         path: str,
-        headers: Optional[Dict[str, str]] = None,
-        params: Optional[Dict[str, str]] = None,
-        json: Optional[Dict[str, Any]] = None,
-        data: Optional[Union[Dict[str, Any], str, bytes]] = None,
+        headers: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
+        json: dict[str, Any] | None = None,
+        data: dict[str, Any] | str | bytes | None = None,
     ) -> httpx.Response: ...
 
     def put_json(
         self,
         path: str,
-        headers: Optional[Dict[str, str]] = None,
-        params: Optional[Dict[str, str]] = None,
-        json: Optional[Dict[str, Any]] = None,
-        data: Optional[Union[Dict[str, Any], str, bytes]] = None,
+        headers: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
+        json: dict[str, Any] | None = None,
+        data: dict[str, Any] | str | bytes | None = None,
     ) -> Any: ...
 
     def get(
         self,
         path: str,
-        headers: Optional[Dict[str, str]] = None,
-        params: Optional[Dict[str, str]] = None,
+        headers: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
     ) -> httpx.Response: ...
 
-    def get_json(self, path: str, headers: Optional[Dict[str, str]] = None) -> Any: ...
+    def get_json(self, path: str, headers: dict[str, str] | None = None) -> Any: ...
 
-    def get_text(self, path: str, headers: Optional[Dict[str, str]] = None) -> str: ...
+    def get_text(self, path: str, headers: dict[str, str] | None = None) -> str: ...
 
     def delete(
         self,
         path: str,
-        headers: Optional[Dict[str, str]] = None,
-        params: Optional[Dict[str, str]] = None,
+        headers: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
     ) -> httpx.Response: ...
 
     def get_bytes(
         self,
         path: str,
-        mime_type: Optional[str] = None,
-        params: Optional[Dict[str, str]] = None,
-    ) -> Tuple[bytes, str, str]: ...
+        mime_type: str | None = None,
+        params: dict[str, str] | None = None,
+    ) -> tuple[bytes, str, str]: ...
 
 
 class DocuwareClientP(Protocol):
     conn: ConnectionP
-    version: Optional[str]
+    version: str | None
 
     @property
     def organizations(self) -> Iterator[OrganizationP]: ...
@@ -176,13 +169,13 @@ class DocuwareClientP(Protocol):
         key: str,
         *,
         required: bool = False,
-    ) -> Optional[OrganizationP]: ...
+    ) -> OrganizationP | None: ...
 
     def login(
         self,
-        username: Optional[str] = None,
-        password: Optional[str] = None,
-        organization: Optional[str] = None,
+        username: str | None = None,
+        password: str | None = None,
+        organization: str | None = None,
     ) -> DocuwareClientP: ...
 
     def logoff(self) -> None: ...
@@ -190,8 +183,8 @@ class DocuwareClientP(Protocol):
     def close(self) -> None: ...
 
 
-ConfigItemT = List[Dict[str, str]]
-ConfigT = Union[Dict[str, ConfigItemT], cidict.CaseInsensitiveDict[ConfigItemT]]
+ConfigItemT = list[dict[str, str]]
+ConfigT = dict[str, ConfigItemT] | cidict.CaseInsensitiveDict[ConfigItemT]
 
 
 class EndpointsP(Protocol):
@@ -215,7 +208,7 @@ class UserP(IdNameP, Protocol):
     @active.setter
     def active(self, state: bool) -> None: ...
 
-    def as_dict(self, overrides: Optional[Dict[str, Any]] = None) -> Dict[str, str]: ...
+    def as_dict(self, overrides: dict[str, Any] | None = None) -> dict[str, str]: ...
 
     def make_db_name(self) -> str: ...
 
@@ -227,18 +220,18 @@ class UserP(IdNameP, Protocol):
 class UsersP(Protocol):
     def __init__(self, organization: OrganizationP): ...
 
-    def __iter__(self) -> Generator[UserP, None, None]: ...
+    def __iter__(self) -> Iterator[UserP]: ...
 
     def __getitem__(self, key: str) -> UserP: ...
 
-    def get(self, key: str, default: Optional[UserP] = None) -> Optional[UserP]: ...
+    def get(self, key: str, default: UserP | None = None) -> UserP | None: ...
 
-    def add(self, user: UserP, password: Optional[str] = None) -> Optional[UserP]: ...
+    def add(self, user: UserP, password: str | None = None) -> UserP | None: ...
 
 
 class GroupP(IdNameP, Protocol):
     @staticmethod
-    def from_response(response: Dict, organization: OrganizationP) -> GroupP: ...
+    def from_response(response: dict, organization: OrganizationP) -> GroupP: ...
 
     @property
     def users(self) -> Generator[UserP, None, None]: ...
@@ -251,11 +244,11 @@ class GroupP(IdNameP, Protocol):
 class GroupsP(Protocol):
     def __init__(self, organization: OrganizationP): ...
 
-    def __iter__(self) -> Generator[GroupP, None, None]: ...
+    def __iter__(self) -> Iterator[GroupP]: ...
 
     def __getitem__(self, key: str) -> GroupP: ...
 
-    def get(self, key: str, default: Optional[GroupP] = None) -> Optional[GroupP]: ...
+    def get(self, key: str, default: GroupP | None = None) -> GroupP | None: ...
 
 
 class OrganizationP(IdNameP, Protocol):
@@ -268,10 +261,10 @@ class OrganizationP(IdNameP, Protocol):
     def conn(self) -> ConnectionP: ...
 
     @property
-    def all_cabinets(self) -> List[FileCabinetP]: ...
+    def all_cabinets(self) -> list[FileCabinetP]: ...
 
     @property
-    def file_cabinets(self) -> List[FileCabinetP]: ...
+    def file_cabinets(self) -> list[FileCabinetP]: ...
 
     @overload
     def file_cabinet(self, key: str, *, required: Literal[True]) -> FileCabinetP: ...
@@ -282,17 +275,17 @@ class OrganizationP(IdNameP, Protocol):
         key: str,
         *,
         required: Literal[False] = False,
-    ) -> Optional[FileCabinetP]: ...
+    ) -> FileCabinetP | None: ...
 
     def file_cabinet(
         self,
         key: str,
         *,
         required: bool = False,
-    ) -> Optional[FileCabinetP]: ...
+    ) -> FileCabinetP | None: ...
 
     @property
-    def baskets(self) -> List[FileCabinetP]: ...
+    def baskets(self) -> list[FileCabinetP]: ...
 
     @overload
     def basket(self, key: str, *, required: Literal[True]) -> FileCabinetP: ...
@@ -303,14 +296,14 @@ class OrganizationP(IdNameP, Protocol):
         key: str,
         *,
         required: Literal[False] = False,
-    ) -> Optional[FileCabinetP]: ...
+    ) -> FileCabinetP | None: ...
 
     def basket(
         self,
         key: str,
         *,
         required: bool = False,
-    ) -> Optional[FileCabinetP]: ...
+    ) -> FileCabinetP | None: ...
 
     @property
     def info(self) -> cidict.CaseInsensitiveDict: ...
@@ -344,14 +337,14 @@ class FileCabinetP(IdNameP, Protocol):
         key: str,
         *,
         required: Literal[False] = False,
-    ) -> Optional[DialogP]: ...
+    ) -> DialogP | None: ...
 
-    def dialog(self, key: str, *, required: bool = False) -> Optional[DialogP]: ...
+    def dialog(self, key: str, *, required: bool = False) -> DialogP | None: ...
 
     @overload
     def search_dialog(
         self,
-        key: Optional[str] = None,
+        key: str | None = None,
         *,
         required: Literal[True],
     ) -> SearchDialogP: ...
@@ -359,24 +352,24 @@ class FileCabinetP(IdNameP, Protocol):
     @overload
     def search_dialog(
         self,
-        key: Optional[str] = None,
+        key: str | None = None,
         *,
         required: Literal[False] = False,
-    ) -> Optional[SearchDialogP]: ...
+    ) -> SearchDialogP | None: ...
 
     def search_dialog(
         self,
-        key: Optional[str] = None,
+        key: str | None = None,
         *,
         required: bool = False,
-    ) -> Optional[SearchDialogP]: ...
+    ) -> SearchDialogP | None: ...
 
     def create_document(
         self,
-        fields: Optional[Dict[str, Any]] = None,
+        fields: dict[str, Any] | None = None,
     ) -> DocumentP: ...
 
-    def get_document(self, doc_id: Union[str, int]) -> DocumentP: ...
+    def get_document(self, doc_id: str | int) -> DocumentP: ...
 
 
 class SearchFieldP(IdNameP, Protocol):
@@ -384,41 +377,36 @@ class SearchFieldP(IdNameP, Protocol):
     def dialog(self) -> DialogP: ...
 
     length: int
-    type: Optional[str]
+    type: str | None
 
-    def values(self) -> List[Any]: ...
+    def values(self) -> list[Any]: ...
 
 
 class DialogP(IdNameP, Protocol):
     client: DocuwareClientP
 
     @staticmethod
-    def from_config(config: Dict, file_cabinet: FileCabinetP) -> DialogP: ...
+    def from_config(config: dict, file_cabinet: FileCabinetP) -> DialogP: ...
 
     @property
-    def fields(self) -> Dict[str, SearchFieldP]: ...
+    def fields(self) -> dict[str, SearchFieldP]: ...
 
 
-SearchConditionsT = Union[
-    str,
-    List[str],
-    Tuple[str],
-    Dict[str, Union[str, List[Optional[str]]]],
-]
+SearchConditionsT = str | list[str] | tuple[str] | dict[str, str | list[str | None]]
 
 # (field_name_or_id, direction) — direction is "asc" | "desc" | "default" (case-insensitive)
-OrderByT = Sequence[Tuple[str, str]]
+OrderByT = Sequence[tuple[str, str]]
 
 
 class SearchDialogP(DialogP, Protocol):
     @property
-    def fields(self) -> Dict[str, SearchFieldP]: ...
+    def fields(self) -> dict[str, SearchFieldP]: ...
 
     def search(
         self,
         conditions: SearchConditionsT,
-        operation: Optional[Union[str, Operation]] = None,
-        order_by: Optional[OrderByT] = None,
+        operation: str | Operation | None = None,
+        order_by: OrderByT | None = None,
         quote: QuoteMode = QuoteMode.PARTIAL,
     ) -> SearchResultP: ...
 
@@ -430,19 +418,19 @@ class SearchResultP(Protocol):
 
 
 class SearchResultItemP(Protocol):
-    def thumbnail(self) -> Tuple[bytes, str, str]: ...
+    def thumbnail(self) -> tuple[bytes, str, str]: ...
 
     @property
-    def id(self) -> Optional[Any]: ...
+    def id(self) -> Any | None: ...
 
     @property
-    def title(self) -> Optional[str]: ...
+    def title(self) -> str | None: ...
 
     @property
-    def content_type(self) -> Optional[str]: ...
+    def content_type(self) -> str | None: ...
 
     @property
-    def file_cabinet_id(self) -> Optional[str]: ...
+    def file_cabinet_id(self) -> str | None: ...
 
     @property
     def document(self) -> DocumentP: ...
@@ -453,38 +441,38 @@ class SearchResultItemP(Protocol):
 
 class DocumentP(Protocol):
     @property
-    def id(self) -> Optional[str]: ...
+    def id(self) -> str | None: ...
     @id.setter
-    def id(self, value: Optional[str]) -> None: ...
+    def id(self, value: str | None) -> None: ...
     @property
-    def title(self) -> Optional[str]: ...
+    def title(self) -> str | None: ...
     @property
     def attachments(self) -> Sequence[DocumentAttachmentP]: ...
     @property
     def fields(self) -> Sequence[FieldValueP]: ...
 
-    def update(self, fields: Dict[str, Any]) -> DocumentP: ...
+    def update(self, fields: dict[str, Any]) -> DocumentP: ...
 
-    def upload_attachment(self, file: Union[Any, str]) -> DocumentAttachmentP: ...
+    def upload_attachment(self, file: Any | str) -> DocumentAttachmentP: ...
 
-    def download(self, keep_annotations: bool = True) -> Tuple[bytes, str, str]: ...
+    def download(self, keep_annotations: bool = True) -> tuple[bytes, str, str]: ...
 
 
 class DocumentAttachmentP(IdNameP, Protocol):
     @property
     def document(self) -> DocumentP: ...
     @property
-    def content_type(self) -> Optional[str]: ...
+    def content_type(self) -> str | None: ...
     @property
-    def filename(self) -> Optional[str]: ...
+    def filename(self) -> str | None: ...
 
-    def download(self, keep_annotations: bool = False) -> Tuple[bytes, str, str]: ...
+    def download(self, keep_annotations: bool = False) -> tuple[bytes, str, str]: ...
     def delete(self) -> None: ...
 
 
 class FieldValueP(IdNameP, Protocol):
     value: Any
-    content_type: Optional[str]
+    content_type: str | None
     read_only: bool
     internal: bool
 

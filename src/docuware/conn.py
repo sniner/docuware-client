@@ -5,7 +5,7 @@ import logging
 import os
 import threading
 import urllib.parse as urlparse
-from typing import Any, Dict, Optional, Tuple, Union
+from typing import Any, Self
 
 import httpx
 
@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 _DEFAULT_TIMEOUT: float = float(os.environ.get("DW_TIMEOUT", "30"))
 
 
-def _rewind_files(files: Dict[str, Any]) -> bool:
+def _rewind_files(files: dict[str, Any]) -> bool:
     """Rewind file-like objects in an httpx ``files`` mapping for a retry.
 
     Returns False if any stream cannot be rewound (already closed, pipe,
@@ -41,11 +41,11 @@ def _rewind_files(files: Dict[str, Any]) -> bool:
     return True
 
 
-def _server_message(resp: httpx.Response) -> Optional[str]:
+def _server_message(resp: httpx.Response) -> str | None:
     """Extract DocuWare's 'Message' field from a JSON error response, if present."""
     try:
         return resp.json().get("Message") or None
-    except Exception:
+    except (ValueError, AttributeError):  # no JSON, or not an object
         return None
 
 
@@ -71,8 +71,8 @@ class Connection(types.ConnectionP):
         base_url: str,
         case_insensitive: bool = True,
         verify_certificate: bool = True,
-        authenticator: Optional[types.AuthenticatorP] = None,
-        timeout: Optional[float] = None,
+        authenticator: types.AuthenticatorP | None = None,
+        timeout: float | None = None,
     ):
         self.base_url = base_url
         self.verify_certificate = verify_certificate
@@ -101,13 +101,13 @@ class Connection(types.ConnectionP):
     def close(self) -> None:
         self.session.close()
 
-    def __enter__(self) -> Connection:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *exc: object) -> None:
         self.close()
 
-    def make_path(self, path: str, query: Dict[str, str]) -> str:
+    def make_path(self, path: str, query: dict[str, str]) -> str:
         u = urlparse.urlsplit(path)
         q = "&".join(
             ([u.query] if u.query else [])
@@ -118,7 +118,7 @@ class Connection(types.ConnectionP):
         )
         return urlparse.urlunsplit(u._replace(query=q))
 
-    def make_url(self, path: str, query: Optional[Dict[str, str]] = None) -> str:
+    def make_url(self, path: str, query: dict[str, str] | None = None) -> str:
         if query:
             path = self.make_path(path, query)
         return urlparse.urljoin(self.base_url, path)
@@ -127,23 +127,23 @@ class Connection(types.ConnectionP):
         self,
         method: str,
         url: str,
-        headers: Optional[Dict[str, str]] = None,
-        json: Optional[Dict[str, Any]] = None,
-        data: Optional[Union[Dict[str, Any], str, bytes]] = None,
-        files: Optional[Dict[str, Any]] = None,
-        params: Optional[Dict[str, str]] = None,
+        headers: dict[str, str] | None = None,
+        json: dict[str, Any] | None = None,
+        data: dict[str, Any] | str | bytes | None = None,
+        files: dict[str, Any] | None = None,
+        params: dict[str, str] | None = None,
     ) -> httpx.Response:
         headers = {**BASE_HEADERS, **headers} if headers else BASE_HEADERS
         content = data if isinstance(data, (bytes, str)) else None
         form_data = data if isinstance(data, dict) else None
-        kwargs: Dict[str, Any] = dict(
-            headers=headers,
-            json=json,
-            data=form_data,
-            content=content,
-            files=files,
-            params=params,
-        )
+        kwargs: dict[str, Any] = {
+            "headers": headers,
+            "json": json,
+            "data": form_data,
+            "content": content,
+            "files": files,
+            "params": params,
+        }
         renewals = self._renewals
         with errors.translate_transport_errors(url):
             resp = self.session.request(method, url, **kwargs)
@@ -164,11 +164,11 @@ class Connection(types.ConnectionP):
     def post(
         self,
         path: str,
-        headers: Optional[Dict[str, str]] = None,
-        json: Optional[Dict[str, Any]] = None,
-        data: Optional[Union[Dict[str, Any], str, bytes]] = None,
-        files: Optional[Dict[str, Any]] = None,
-        params: Optional[Dict[str, str]] = None,
+        headers: dict[str, str] | None = None,
+        json: dict[str, Any] | None = None,
+        data: dict[str, Any] | str | bytes | None = None,
+        files: dict[str, Any] | None = None,
+        params: dict[str, str] | None = None,
     ) -> httpx.Response:
         url = self.make_url(path)
         resp = self._request(
@@ -186,9 +186,9 @@ class Connection(types.ConnectionP):
     def post_json(
         self,
         path: str,
-        headers: Optional[Dict[str, str]] = None,
-        json: Optional[Dict[str, Any]] = None,
-        data: Optional[Union[Dict[str, Any], str, bytes]] = None,
+        headers: dict[str, str] | None = None,
+        json: dict[str, Any] | None = None,
+        data: dict[str, Any] | str | bytes | None = None,
     ) -> Any:
         headers = {**headers, **ACCEPT_JSON} if headers else ACCEPT_JSON
         resp = self.post(path, headers=headers, json=json, data=data)
@@ -201,9 +201,9 @@ class Connection(types.ConnectionP):
     def post_text(
         self,
         path: str,
-        headers: Optional[Dict[str, str]] = None,
-        json: Optional[Dict[str, Any]] = None,
-        data: Optional[Union[Dict[str, Any], str, bytes]] = None,
+        headers: dict[str, str] | None = None,
+        json: dict[str, Any] | None = None,
+        data: dict[str, Any] | str | bytes | None = None,
     ) -> str:
         headers = {**headers, **ACCEPT_TEXT} if headers else ACCEPT_TEXT
         return self.post(path, headers=headers, json=json, data=data).text
@@ -211,10 +211,10 @@ class Connection(types.ConnectionP):
     def put(
         self,
         path: str,
-        headers: Optional[Dict[str, str]] = None,
-        params: Optional[Dict[str, str]] = None,
-        json: Optional[Dict[str, Any]] = None,
-        data: Optional[Union[Dict[str, Any], str, bytes]] = None,
+        headers: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
+        json: dict[str, Any] | None = None,
+        data: dict[str, Any] | str | bytes | None = None,
     ) -> httpx.Response:
         url = self.make_url(path)
         resp = self._request(
@@ -231,10 +231,10 @@ class Connection(types.ConnectionP):
     def put_json(
         self,
         path: str,
-        headers: Optional[Dict[str, str]] = None,
-        params: Optional[Dict[str, str]] = None,
-        json: Optional[Dict[str, Any]] = None,
-        data: Optional[Union[Dict[str, Any], str, bytes]] = None,
+        headers: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
+        json: dict[str, Any] | None = None,
+        data: dict[str, Any] | str | bytes | None = None,
     ) -> Any:
         headers = {**headers, **ACCEPT_JSON} if headers else ACCEPT_JSON
         resp = self.put(path, headers=headers, params=params, json=json, data=data)
@@ -247,10 +247,10 @@ class Connection(types.ConnectionP):
     def put_text(
         self,
         path: str,
-        headers: Optional[Dict[str, str]] = None,
-        params: Optional[Dict[str, str]] = None,
-        json: Optional[Dict[str, Any]] = None,
-        data: Optional[Union[Dict[str, Any], str, bytes]] = None,
+        headers: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
+        json: dict[str, Any] | None = None,
+        data: dict[str, Any] | str | bytes | None = None,
     ) -> str:
         headers = {**headers, **ACCEPT_TEXT} if headers else ACCEPT_TEXT
         return self.put(path, headers=headers, params=params, json=json, data=data).text
@@ -258,8 +258,8 @@ class Connection(types.ConnectionP):
     def get(
         self,
         path: str,
-        headers: Optional[Dict[str, str]] = None,
-        params: Optional[Dict[str, str]] = None,
+        headers: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
     ) -> httpx.Response:
         url = self.make_url(path)
         resp = self._request(
@@ -271,7 +271,7 @@ class Connection(types.ConnectionP):
         _raise_for_status(resp, url, "GET")
         return resp
 
-    def get_json(self, path: str, headers: Optional[Dict[str, str]] = None) -> Any:
+    def get_json(self, path: str, headers: dict[str, str] | None = None) -> Any:
         headers = {**headers, **ACCEPT_JSON} if headers else ACCEPT_JSON
         resp = self.get(path, headers=headers)
         return (
@@ -280,15 +280,15 @@ class Connection(types.ConnectionP):
             else stdjson.loads(resp.text)
         )
 
-    def get_text(self, path: str, headers: Optional[Dict[str, str]] = None) -> str:
+    def get_text(self, path: str, headers: dict[str, str] | None = None) -> str:
         headers = {**headers, **ACCEPT_TEXT} if headers else ACCEPT_TEXT
         return self.get(path, headers=headers).text
 
     def delete(
         self,
         path: str,
-        headers: Optional[Dict[str, str]] = None,
-        params: Optional[Dict[str, str]] = None,
+        headers: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
     ) -> httpx.Response:
         url = self.make_url(path)
         resp = self._request(
@@ -303,9 +303,9 @@ class Connection(types.ConnectionP):
     def get_bytes(
         self,
         path: str,
-        mime_type: Optional[str] = None,
-        params: Optional[Dict[str, str]] = None,
-    ) -> Tuple[bytes, str, str]:
+        mime_type: str | None = None,
+        params: dict[str, str] | None = None,
+    ) -> tuple[bytes, str, str]:
         url = self.make_url(path)
         resp = self._request(
             "GET",

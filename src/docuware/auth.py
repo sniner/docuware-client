@@ -9,9 +9,9 @@ import urllib.parse
 import warnings
 import webbrowser
 from abc import ABC, abstractmethod
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from dataclasses import dataclass
-from typing import Any, Callable, ClassVar, Dict, Optional, Union
+from typing import Any, ClassVar
 
 import httpx
 
@@ -22,13 +22,13 @@ from docuware.const import ACCEPT_JSON, BASE_HEADERS
 log = logging.getLogger(__name__)
 
 __all__ = [
-    "BearerAuth",
     "Authenticator",
-    "PasswordGrantAuthenticator",
+    "BearerAuth",
     "ClientCredentialsAuthenticator",
+    "OAuth2Authenticator",
+    "PasswordGrantAuthenticator",
     "PkceAuthenticator",
     "TokenAuthenticator",
-    "OAuth2Authenticator",
 ]
 
 
@@ -53,10 +53,10 @@ class _SaveToStore:
     """
 
     store: persistence.CredentialStore
-    options: Dict[str, Any]
-    user_callback: Optional[Callable[[Dict[str, Any]], None]]
+    options: dict[str, Any]
+    user_callback: Callable[[dict[str, Any]], None] | None
 
-    def __call__(self, bundle: Dict[str, Any]) -> None:
+    def __call__(self, bundle: dict[str, Any]) -> None:
         try:
             self.store.save({**bundle, **self.options})
         except OSError as exc:
@@ -83,7 +83,7 @@ class Authenticator(ABC, types.AuthenticatorP):
     #: after a successful refresh, with the full bundle (see :meth:`to_bundle`).
     #: Defined here so callers can wire it polymorphically; non-rotating
     #: subclasses simply never invoke it.
-    on_token_refresh: Optional[Callable[[Dict[str, Any]], None]] = None
+    on_token_refresh: Callable[[dict[str, Any]], None] | None = None
 
     @abstractmethod
     def authenticate(self, conn: types.ConnectionP) -> httpx.Client: ...
@@ -109,7 +109,7 @@ class Authenticator(ABC, types.AuthenticatorP):
             callback = callback.user_callback
         self.on_token_refresh = _SaveToStore(store, options, callback)
 
-    def _resume(self, bundle: Dict[str, Any]) -> bool:
+    def _resume(self, bundle: dict[str, Any]) -> bool:
         """Continue a stored login, return whether ``bundle`` was usable."""
         return False
 
@@ -119,7 +119,7 @@ class Authenticator(ABC, types.AuthenticatorP):
     @abstractmethod
     def logoff(self, conn: types.ConnectionP) -> None: ...
 
-    def to_bundle(self) -> Dict[str, Any]:
+    def to_bundle(self) -> dict[str, Any]:
         """Serialize persistent state to a credential bundle.
 
         Subclasses override to add auth-method-specific fields. The top-level
@@ -128,7 +128,7 @@ class Authenticator(ABC, types.AuthenticatorP):
         return {"method": self.METHOD}
 
     @classmethod
-    def from_bundle(cls, bundle: Dict[str, Any]) -> "Authenticator":
+    def from_bundle(cls, bundle: dict[str, Any]) -> Authenticator:
         """Reconstruct an authenticator from a credential bundle.
 
         Default implementation rejects with NotImplementedError; subclasses
@@ -141,7 +141,7 @@ class Authenticator(ABC, types.AuthenticatorP):
     # auth=None in _get() and _post(): a login request carries no token, and
     # clearing session.auth instead would affect requests of other threads.
 
-    def _get(self, conn: types.ConnectionP, path: str) -> Dict:
+    def _get(self, conn: types.ConnectionP, path: str) -> dict:
         url = conn.make_url(path)
         resp = conn.session.get(url, headers={**BASE_HEADERS, **ACCEPT_JSON}, auth=None)
         if resp.is_success:
@@ -158,9 +158,9 @@ class Authenticator(ABC, types.AuthenticatorP):
         self,
         conn: types.ConnectionP,
         path: str,
-        headers: Optional[Dict[str, str]] = None,
-        data: Optional[Any] = None,
-    ) -> Dict:
+        headers: dict[str, str] | None = None,
+        data: Any | None = None,
+    ) -> dict:
         url = conn.make_url(path)
         headers = {**BASE_HEADERS, **(headers or {}), **ACCEPT_JSON}
         with errors.translate_transport_errors(url):
@@ -183,7 +183,7 @@ class Authenticator(ABC, types.AuthenticatorP):
     def _request_token(
         self,
         conn: types.ConnectionP,
-        data: Dict[str, Any],
+        data: dict[str, Any],
         invalid_credentials_msg: str,
     ) -> str:
         """Discover the token endpoint and run a token grant against it.
@@ -234,16 +234,16 @@ class PasswordGrantAuthenticator(Authenticator):
 
     def __init__(
         self,
-        username: Optional[str],
-        password: Optional[str],
-        organization: Optional[str] = None,
+        username: str | None,
+        password: str | None,
+        organization: str | None = None,
     ):
         self.username = username
         self.password = password
         self.organization = organization
-        self.token: Optional[str] = None
+        self.token: str | None = None
 
-    def _apply_access_token(self, conn: types.ConnectionP, token: Optional[str]) -> None:
+    def _apply_access_token(self, conn: types.ConnectionP, token: str | None) -> None:
         conn.session.auth = BearerAuth(token) if token else None  # type: ignore[assignment]
 
     def _get_access_token(self, conn: types.ConnectionP) -> str:
@@ -272,8 +272,8 @@ class PasswordGrantAuthenticator(Authenticator):
             self.token = None
             self._apply_access_token(conn, None)
 
-    def to_bundle(self) -> Dict[str, Any]:
-        bundle: Dict[str, Any] = {
+    def to_bundle(self) -> dict[str, Any]:
+        bundle: dict[str, Any] = {
             "method": self.METHOD,
             "username": self.username,
             "password": self.password,
@@ -283,7 +283,7 @@ class PasswordGrantAuthenticator(Authenticator):
         return bundle
 
     @classmethod
-    def from_bundle(cls, bundle: Dict[str, Any]) -> "PasswordGrantAuthenticator":
+    def from_bundle(cls, bundle: dict[str, Any]) -> PasswordGrantAuthenticator:
         return cls(
             username=bundle.get("username"),
             password=bundle.get("password"),
@@ -343,7 +343,7 @@ class ClientCredentialsAuthenticator(Authenticator):
         self.client_secret = client_secret
         self.scope = scope
         self.verify = verify
-        self.access_token: Optional[str] = None
+        self.access_token: str | None = None
 
     def _get_access_token(self, conn: types.ConnectionP) -> str:
         return self._request_token(
@@ -370,7 +370,7 @@ class ClientCredentialsAuthenticator(Authenticator):
             self.access_token = None
             conn.session.auth = None  # type: ignore[assignment]
 
-    def to_bundle(self) -> Dict[str, Any]:
+    def to_bundle(self) -> dict[str, Any]:
         return {
             "method": self.METHOD,
             "client_id": self.client_id,
@@ -379,7 +379,7 @@ class ClientCredentialsAuthenticator(Authenticator):
         }
 
     @classmethod
-    def from_bundle(cls, bundle: Dict[str, Any]) -> "ClientCredentialsAuthenticator":
+    def from_bundle(cls, bundle: dict[str, Any]) -> ClientCredentialsAuthenticator:
         return cls(
             client_id=bundle["client_id"],
             client_secret=bundle["client_secret"],
@@ -388,7 +388,7 @@ class ClientCredentialsAuthenticator(Authenticator):
 
 
 def _verify_tls(
-    auth: Union[PkceAuthenticator, TokenAuthenticator],
+    auth: PkceAuthenticator | TokenAuthenticator,
     conn: types.ConnectionP,
 ) -> bool:
     """TLS setting for requests that do not run through the connection's session.
@@ -400,7 +400,7 @@ def _verify_tls(
 
 
 def _run_refresh_grant(
-    auth: Union[PkceAuthenticator, TokenAuthenticator],
+    auth: PkceAuthenticator | TokenAuthenticator,
     conn: types.ConnectionP,
 ) -> httpx.Client:
     """Run the refresh_token grant shared by Pkce and Token authenticators.
@@ -411,7 +411,7 @@ def _run_refresh_grant(
     ``CredentialStore.save``) get a self-contained shape they can reload on
     the next process start.
     """
-    data: Dict[str, Any] = {
+    data: dict[str, Any] = {
         "grant_type": "refresh_token",
         "refresh_token": auth.refresh_token,
         "client_id": auth.client_id,
@@ -466,18 +466,18 @@ class PkceAuthenticator(Authenticator):
     def __init__(
         self,
         client_id: str,
-        client_secret: Optional[str] = None,
+        client_secret: str | None = None,
         *,
         redirect_port: int = 0,
         redirect_host: str = "127.0.0.1",
         callback_path: str = "/callback",
         callback_timeout: float = 120.0,
-        on_browser_open: Optional[Callable[[str], None]] = None,
+        on_browser_open: Callable[[str], None] | None = None,
         verify: bool = True,
-        access_token: Optional[str] = None,
-        refresh_token: Optional[str] = None,
-        token_endpoint: Optional[str] = None,
-        on_token_refresh: Optional[Callable[[Dict[str, Any]], None]] = None,
+        access_token: str | None = None,
+        refresh_token: str | None = None,
+        token_endpoint: str | None = None,
+        on_token_refresh: Callable[[dict[str, Any]], None] | None = None,
     ):
         self.client_id = client_id
         self.client_secret = client_secret or ""
@@ -515,9 +515,9 @@ class PkceAuthenticator(Authenticator):
 
         class _Handler(http.server.BaseHTTPRequestHandler):
             timeout = 10
-            code: Optional[str] = None
-            state: Optional[str] = None
-            error: Optional[str] = None
+            code: str | None = None
+            state: str | None = None
+            error: str | None = None
 
             def do_GET(self) -> None:
                 parsed = urllib.parse.urlparse(self.path)
@@ -542,7 +542,7 @@ class PkceAuthenticator(Authenticator):
                     if cls.code or cls.error:
                         received.set()
 
-            def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+            def log_message(self, format: str, *args: object) -> None:
                 pass
 
         # Bind directly (port 0 = ephemeral) and read the actual port from the
@@ -604,7 +604,7 @@ class PkceAuthenticator(Authenticator):
         if self.on_token_refresh:
             self.on_token_refresh(self.to_bundle())
 
-    def _resume(self, bundle: Dict[str, Any]) -> bool:
+    def _resume(self, bundle: dict[str, Any]) -> bool:
         if self.access_token or self.refresh_token:
             return False
         if (
@@ -634,8 +634,8 @@ class PkceAuthenticator(Authenticator):
         self.refresh_token = None
         conn.session.auth = None  # type: ignore[assignment]
 
-    def to_bundle(self) -> Dict[str, Any]:
-        bundle: Dict[str, Any] = {
+    def to_bundle(self) -> dict[str, Any]:
+        bundle: dict[str, Any] = {
             "method": self.METHOD,
             "client_id": self.client_id,
             "access_token": self.access_token,
@@ -647,7 +647,7 @@ class PkceAuthenticator(Authenticator):
         return bundle
 
     @classmethod
-    def from_bundle(cls, bundle: Dict[str, Any]) -> "PkceAuthenticator":
+    def from_bundle(cls, bundle: dict[str, Any]) -> PkceAuthenticator:
         return cls(
             client_id=bundle["client_id"],
             client_secret=bundle.get("client_secret"),
@@ -660,7 +660,7 @@ class PkceAuthenticator(Authenticator):
 # --- Bring-your-own-Token (no flow at all) --------------------------------
 
 
-def _token_hash(token: Optional[str]) -> str:
+def _token_hash(token: str | None) -> str:
     return hashlib.sha256((token or "").encode()).hexdigest()
 
 
@@ -699,7 +699,7 @@ class TokenAuthenticator(Authenticator):
         client_id: str,
         client_secret: str = "",
         verify: bool = True,
-        on_token_refresh: Optional[Callable[[Dict[str, Any]], None]] = None,
+        on_token_refresh: Callable[[dict[str, Any]], None] | None = None,
     ):
         self.access_token = access_token
         self.refresh_token = refresh_token
@@ -713,7 +713,7 @@ class TokenAuthenticator(Authenticator):
     def _apply(self, conn: types.ConnectionP) -> None:
         conn.session.auth = BearerAuth(self.access_token)
 
-    def _resume(self, bundle: Dict[str, Any]) -> bool:
+    def _resume(self, bundle: dict[str, Any]) -> bool:
         if (
             bundle.get("method") != self.METHOD
             or bundle.get("client_id") != self.client_id
@@ -744,8 +744,8 @@ class TokenAuthenticator(Authenticator):
     def logoff(self, conn: types.ConnectionP) -> None:
         conn.session.auth = None  # type: ignore[assignment]
 
-    def to_bundle(self) -> Dict[str, Any]:
-        bundle: Dict[str, Any] = {
+    def to_bundle(self) -> dict[str, Any]:
+        bundle: dict[str, Any] = {
             "method": self.METHOD,
             "client_id": self.client_id,
             "access_token": self.access_token,
@@ -759,7 +759,7 @@ class TokenAuthenticator(Authenticator):
         return bundle
 
     @classmethod
-    def from_bundle(cls, bundle: Dict[str, Any]) -> "TokenAuthenticator":
+    def from_bundle(cls, bundle: dict[str, Any]) -> TokenAuthenticator:
         auth = cls(
             access_token=bundle["access_token"],
             refresh_token=bundle["refresh_token"],

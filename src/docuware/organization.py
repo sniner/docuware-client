@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import logging
-from typing import Dict, List, Literal, Optional, Sequence, overload
+from collections.abc import Sequence
+from typing import Literal, overload
 
 from docuware import cidict, dialogs, filecabinet, structs, types, users
 
@@ -9,20 +10,20 @@ log = logging.getLogger(__name__)
 
 
 class Organization:
-    def __init__(self, config: Dict, client: types.DocuwareClientP):
+    def __init__(self, config: dict, client: types.DocuwareClientP):
         self.client = client
         self.name = config.get("Name", "")
         self.id = config.get("Id", "")
         self.endpoints = structs.Endpoints(config)
-        self._info: Optional[cidict.CaseInsensitiveDict] = None
-        self._dialogs: Optional[Sequence[types.DialogP]] = None
-        self._all_cabinets: Optional[List[types.FileCabinetP]] = None
+        self._info: cidict.CaseInsensitiveDict | None = None
+        self._dialogs: Sequence[types.DialogP] | None = None
+        self._all_cabinets: list[types.FileCabinetP] | None = None
 
     @property
     def conn(self) -> types.ConnectionP:
         return self.client.conn
 
-    def _ensure_cabinets(self) -> List[types.FileCabinetP]:
+    def _ensure_cabinets(self) -> list[types.FileCabinetP]:
         if self._all_cabinets is None:
             result = self.client.conn.get_json(self.endpoints["filecabinets"])
             self._all_cabinets = [
@@ -34,11 +35,11 @@ class Organization:
         return self._all_cabinets
 
     @property
-    def all_cabinets(self) -> List[types.FileCabinetP]:
+    def all_cabinets(self) -> list[types.FileCabinetP]:
         return self._ensure_cabinets()
 
     @property
-    def file_cabinets(self) -> List[types.FileCabinetP]:
+    def file_cabinets(self) -> list[types.FileCabinetP]:
         return [fc for fc in self._ensure_cabinets() if not fc.is_basket]
 
     @overload
@@ -55,14 +56,14 @@ class Organization:
         key: str,
         *,
         required: Literal[False] = False,
-    ) -> Optional[types.FileCabinetP]: ...
+    ) -> types.FileCabinetP | None: ...
 
     def file_cabinet(
         self,
         key: str,
         *,
         required: bool = False,
-    ) -> Optional[types.FileCabinetP]:
+    ) -> types.FileCabinetP | None:
         return structs.first_item_by_id_or_name(
             self.file_cabinets,
             key,
@@ -70,7 +71,7 @@ class Organization:
         )
 
     @property
-    def baskets(self) -> List[types.FileCabinetP]:
+    def baskets(self) -> list[types.FileCabinetP]:
         return [fc for fc in self._ensure_cabinets() if fc.is_basket]
 
     @overload
@@ -82,9 +83,9 @@ class Organization:
         key: str,
         *,
         required: Literal[False] = False,
-    ) -> Optional[types.FileCabinetP]: ...
+    ) -> types.FileCabinetP | None: ...
 
-    def basket(self, key: str, *, required: bool = False) -> Optional[types.FileCabinetP]:
+    def basket(self, key: str, *, required: bool = False) -> types.FileCabinetP | None:
         return structs.first_item_by_id_or_name(self.baskets, key, required=required)
 
     @property
@@ -108,7 +109,7 @@ class Organization:
             ]
         return self._dialogs or []
 
-    def dialog(self, key: str, *, required: bool = False) -> Optional[types.DialogP]:
+    def dialog(self, key: str, *, required: bool = False) -> types.DialogP | None:
         return structs.first_item_by_id_or_name(self.dialogs, key, required=required)
 
     @property

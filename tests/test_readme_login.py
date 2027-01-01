@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 from unittest.mock import patch
 
 import httpx
@@ -24,14 +24,14 @@ TOKEN_ENDPOINT = f"https://{HOST}/DocuWare/Identity/connect/token"
 
 
 class MemoryStore(CredentialStore):
-    def __init__(self, bundle: Optional[Dict[str, Any]] = None):
+    def __init__(self, bundle: dict[str, Any] | None = None):
         self.bundle = bundle
-        self.saves: List[Dict[str, Any]] = []
+        self.saves: list[dict[str, Any]] = []
 
-    def load(self) -> Optional[Dict[str, Any]]:
+    def load(self) -> dict[str, Any] | None:
         return self.bundle
 
-    def save(self, bundle: Dict[str, Any]) -> None:
+    def save(self, bundle: dict[str, Any]) -> None:
         self.bundle = dict(bundle)
         self.saves.append(self.bundle)
 
@@ -45,7 +45,7 @@ class Server:
     def __init__(self, access_token: str = "AT1", refresh_token: str = "RT1"):
         self.access_token = access_token
         self.refresh_token = refresh_token
-        self.refresh_verify: List[bool] = []
+        self.refresh_verify: list[bool] = []
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         assert request.url.host == HOST
@@ -71,7 +71,7 @@ class Server:
         self,
         url: str,
         *,
-        data: Dict[str, Any],
+        data: dict[str, Any],
         verify: bool,
         **_: Any,
     ) -> httpx.Response:
@@ -101,11 +101,11 @@ def server(monkeypatch):
     return srv
 
 
-def _org_names(client: DocuwareClient) -> List[str]:
+def _org_names(client: DocuwareClient) -> list[str]:
     return [org.name for org in client.organizations]
 
 
-def _pkce_bundle(**changes: Any) -> Dict[str, Any]:
+def _pkce_bundle(**changes: Any) -> dict[str, Any]:
     bundle = {
         "method": "pkce",
         "url": HOST,
@@ -234,7 +234,7 @@ def test_refresh_saves_and_calls_user_callback(server):
     store = MemoryStore()
     calls = []
 
-    def callback(bundle: Dict[str, Any]) -> None:
+    def callback(bundle: dict[str, Any]) -> None:
         assert store.bundle is not None
         calls.append((bundle["refresh_token"], store.bundle["refresh_token"]))
 
@@ -254,7 +254,7 @@ def test_refresh_saves_and_calls_user_callback(server):
 
 def test_add_store_twice_replaces_the_first_store(server):
     first, second = MemoryStore(), MemoryStore()
-    calls: List[Dict[str, Any]] = []
+    calls: list[dict[str, Any]] = []
     auth = TokenAuthenticator(
         "expired",
         "RT1",

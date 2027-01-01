@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from docuware.utils import safe_str
 
@@ -29,9 +29,9 @@ class FieldItem:
     name: str
     kind: FieldType
     value: Any
-    attrs: Dict[str, Any] = field(default_factory=dict)
+    attrs: dict[str, Any] = field(default_factory=dict)
 
-    def to_dict(self) -> Dict[str, str]:
+    def to_dict(self) -> dict[str, str]:
         d = {
             "dbName": safe_str(self.name),
             "type": self.kind.value,
@@ -50,26 +50,26 @@ class ControlFile:
     def __init__(
         self,
         *,
-        basket: Optional[str] = None,
-        file_cabinet: Optional[str] = None,
+        basket: str | None = None,
+        file_cabinet: str | None = None,
     ):
         self.basket = basket
         self.file_cabinet = file_cabinet
-        self.fields: List[FieldItem] = []
+        self.fields: list[FieldItem] = []
 
     def add_field(
         self,
         name: str,
         value: Any,
         *,
-        field_type: Optional[FieldType] = None,
-        culture: Optional[str] = None,
-        format: Optional[str] = None,
-        digits: Optional[int] = None,
+        field_type: FieldType | None = None,
+        culture: str | None = None,
+        format: str | None = None,
+        digits: int | None = None,
     ):
         """Adds a field with automatic type detection if not specified."""
         field_value: Any = value
-        field_attrs: Dict[str, Any] = {}
+        field_attrs: dict[str, Any] = {}
         if culture:
             field_attrs["culture"] = culture
         if format:

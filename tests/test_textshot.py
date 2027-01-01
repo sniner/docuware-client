@@ -10,7 +10,6 @@ from docuware.filecabinet import FileCabinet
 from docuware.textshot import TableZone, TextLine, TextPage, TextZone, Word
 from docuware.types import OrganizationP
 
-
 # A small handcrafted payload that matches the structure of a real
 # /Sections/{id}/Textshot response (intellix:DocumentContent).
 SAMPLE_TEXTSHOT = {

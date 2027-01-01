@@ -2,21 +2,21 @@ from __future__ import annotations
 
 import contextlib
 import functools
-from typing import Iterator, Optional, Type
+from collections.abc import Iterator
 
 import httpx
 
 __all__ = [
-    "DocuwareClientException",
     "AccountError",
-    "DataError",
-    "InternalError",
     "ApiError",
     "ConnectionFailedError",
-    "SearchConditionError",
+    "DataError",
+    "DocuwareClientException",
+    "InternalError",
     "OAuthDiscoveryError",
     "ResourceError",
     "ResourceNotFoundError",
+    "SearchConditionError",
     "TokenRequestError",
     "UserOrGroupError",
 ]
@@ -26,9 +26,9 @@ class DocuwareClientException(Exception):
     def __init__(
         self,
         *args,
-        url: Optional[str] = None,
-        status_code: Optional[int] = None,
-        server_message: Optional[str] = None,
+        url: str | None = None,
+        status_code: int | None = None,
+        server_message: str | None = None,
     ):
         super().__init__(*args)
         self.url = url
@@ -101,10 +101,10 @@ class ConnectionFailedError(DocuwareClientException, httpx.TransportError):
     """
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _connection_failed_class(
-    cause: Type[httpx.TransportError],
-) -> Type[ConnectionFailedError]:
+    cause: type[httpx.TransportError],
+) -> type[ConnectionFailedError]:
     if issubclass(ConnectionFailedError, cause):
         return ConnectionFailedError
     return type(

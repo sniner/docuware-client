@@ -6,7 +6,7 @@ import argparse
 import io
 import unicodedata
 from types import SimpleNamespace
-from typing import Any, List
+from typing import Any
 
 import httpx
 import pytest
@@ -55,7 +55,7 @@ def test_cli_lists_file_cabinet(stored, key, monkeypatch, capsys):
 
     class Cabinet:
         name = stored
-        dialogs: List[Any] = []
+        dialogs: list[Any] = []
 
         def __str__(self) -> str:
             return "found"
@@ -73,7 +73,7 @@ def test_sanitize_filename_returns_nfc():
 
 @pytest.mark.parametrize("from_path", [True, False])
 def test_upload_sends_nfc_filename(tmp_path, from_path):
-    bodies: List[bytes] = []
+    bodies: list[bytes] = []
 
     def upload(request: httpx.Request) -> httpx.Response:
         bodies.append(request.read())

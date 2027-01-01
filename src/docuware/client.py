@@ -4,14 +4,15 @@ import logging
 import os
 import pathlib
 import warnings
-from typing import Any, Callable, Dict, Iterator, Optional, Type, Union
+from collections.abc import Callable, Iterator
+from typing import Any, Self
 
 from docuware import auth, conn, errors, oauth, organization, persistence, structs, types
 
 log = logging.getLogger(__name__)
 
 
-_METHOD_REGISTRY: Dict[str, Type[auth.Authenticator]] = {
+_METHOD_REGISTRY: dict[str, type[auth.Authenticator]] = {
     "password": auth.PasswordGrantAuthenticator,
     "client_credentials": auth.ClientCredentialsAuthenticator,
     "pkce": auth.PkceAuthenticator,
@@ -19,7 +20,7 @@ _METHOD_REGISTRY: Dict[str, Type[auth.Authenticator]] = {
 }
 
 
-def _authenticator_from_bundle(bundle: Dict[str, Any]) -> auth.Authenticator:
+def _authenticator_from_bundle(bundle: dict[str, Any]) -> auth.Authenticator:
     method = bundle.get("method", "password")
     cls = _METHOD_REGISTRY.get(method)
     if cls is None:
@@ -28,9 +29,9 @@ def _authenticator_from_bundle(bundle: Dict[str, Any]) -> auth.Authenticator:
 
 
 def _save_bundle(
-    store: Optional[persistence.CredentialStore],
-    bundle: Dict[str, Any],
-    existing: Optional[Dict[str, Any]],
+    store: persistence.CredentialStore | None,
+    bundle: dict[str, Any],
+    existing: dict[str, Any] | None,
 ) -> None:
     """Save bundle to store iff it differs from existing. OSError → warning."""
     if store is None or existing == bundle:
@@ -41,7 +42,7 @@ def _save_bundle(
         log.warning("Failed to save credentials: %s", exc)
 
 
-def _same_server(stored_url: Optional[str], url: str) -> bool:
+def _same_server(stored_url: str | None, url: str) -> bool:
     """Whether stored tokens may be sent to ``url``. A missing stored URL counts as no."""
     if not stored_url:
         return False
@@ -56,8 +57,8 @@ class DocuwareClient(types.DocuwareClientP):
         self,
         url: str,
         verify_certificate: bool = True,
-        timeout: Optional[float] = None,
-        authenticator: Optional[types.AuthenticatorP] = None,
+        timeout: float | None = None,
+        authenticator: types.AuthenticatorP | None = None,
     ):
         self.conn = conn.Connection(
             oauth.normalize_docuware_url(url),
@@ -68,7 +69,7 @@ class DocuwareClient(types.DocuwareClientP):
         )
         self.endpoints: structs.Endpoints = structs.EMPTY_ENDPOINT_TABLE
         self.resources: structs.Resources = structs.EMPTY_RESOURCE_TABLE
-        self.version: Optional[str] = None
+        self.version: str | None = None
 
     @property
     def organizations(self) -> Iterator[types.OrganizationP]:
@@ -82,7 +83,7 @@ class DocuwareClient(types.DocuwareClientP):
         key: str,
         *,
         required: bool = False,
-    ) -> Optional[types.OrganizationP]:
+    ) -> types.OrganizationP | None:
         """Access organization by id or name."""
         return structs.first_item_by_id_or_name(
             self.organizations,
@@ -92,9 +93,9 @@ class DocuwareClient(types.DocuwareClientP):
 
     def login(
         self,
-        username: Optional[str] = None,
-        password: Optional[str] = None,
-        organization: Optional[str] = None,
+        username: str | None = None,
+        password: str | None = None,
+        organization: str | None = None,
     ) -> DocuwareClient:
         """Run the configured authenticator's login flow and init the platform.
 
@@ -147,7 +148,7 @@ class DocuwareClient(types.DocuwareClientP):
         self.logoff()
         self.conn.close()
 
-    def __enter__(self) -> DocuwareClient:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *exc: object) -> None:
@@ -155,16 +156,16 @@ class DocuwareClient(types.DocuwareClientP):
 
 
 def connect(
-    url: Optional[str] = None,
-    username: Optional[str] = None,
-    password: Optional[str] = None,
-    organization: Optional[str] = None,
+    url: str | None = None,
+    username: str | None = None,
+    password: str | None = None,
+    organization: str | None = None,
     *,
-    authenticator: Optional[auth.Authenticator] = None,
-    credential_store: Optional[persistence.CredentialStore] = None,
-    credentials_file: Optional[Union[str, pathlib.Path]] = None,
+    authenticator: auth.Authenticator | None = None,
+    credential_store: persistence.CredentialStore | None = None,
+    credentials_file: str | pathlib.Path | None = None,
     verify_certificate: bool = True,
-    timeout: Optional[float] = None,
+    timeout: float | None = None,
 ) -> DocuwareClient:
     """Connect to DocuWare using one of four supported auth flows.
 
@@ -297,7 +298,7 @@ def connect(
     client.login(username=user, password=passwd, organization=org)
 
     if credential_store is not None and user and passwd:
-        new_bundle: Dict[str, Any] = {
+        new_bundle: dict[str, Any] = {
             "method": "password",
             "url": resolved_url,
             "username": user,
@@ -318,10 +319,10 @@ def connect_with_tokens(
     client_id: str = "",
     *,
     client_secret: str = "",
-    token_store: Optional[persistence.CredentialStore] = None,
-    on_token_refresh: Optional[Callable[[Dict[str, Any]], None]] = None,
+    token_store: persistence.CredentialStore | None = None,
+    on_token_refresh: Callable[[dict[str, Any]], None] | None = None,
     verify_certificate: bool = True,
-    timeout: Optional[float] = None,
+    timeout: float | None = None,
 ) -> DocuwareClient:
     """Connect to DocuWare using an existing OAuth2 access+refresh token pair.
 

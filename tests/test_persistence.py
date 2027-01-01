@@ -10,7 +10,6 @@ import pytest
 
 from docuware import CredentialStore, JsonFileCredentialStore, TokenStore
 
-
 # --- JsonFileCredentialStore ---
 
 

@@ -3,15 +3,15 @@ from __future__ import annotations
 import json
 import stat
 import sys
-from typing import Any, Dict, Optional
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import httpx
 import pytest
 
 from docuware import CredentialStore, DocuwareClient, errors
-from docuware.client import connect, connect_with_tokens
 from docuware.auth import BearerAuth, TokenAuthenticator
+from docuware.client import connect, connect_with_tokens
 
 BASE_URL = "https://example.com"
 
@@ -336,14 +336,14 @@ def test_connect_with_tokens_passes_callback():
 class _MemoryCredentialStore(CredentialStore):
     """In-memory CredentialStore for tests; records every save() call."""
 
-    def __init__(self, initial: Optional[Dict[str, Any]] = None):
+    def __init__(self, initial: dict[str, Any] | None = None):
         self._bundle = initial
         self.saves: list = []
 
-    def load(self) -> Optional[Dict[str, Any]]:
+    def load(self) -> dict[str, Any] | None:
         return self._bundle
 
-    def save(self, bundle: Dict[str, Any]) -> None:
+    def save(self, bundle: dict[str, Any]) -> None:
         self._bundle = dict(bundle)
         self.saves.append(dict(bundle))
 
