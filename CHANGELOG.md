@@ -5,6 +5,8 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 
 ## [Unreleased]
 
+## [0.9.1] - 2027-01-01
+
 ### Added
 
 - **`ConnectionFailedError`**: the server is unreachable, the connection was lost, or a
