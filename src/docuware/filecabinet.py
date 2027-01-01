@@ -85,15 +85,7 @@ class FileCabinet:
         endpoint = self.endpoints["documents"]
 
         # Create data record (no file)
-        json_fields = []
-        if fields:
-            for key, value in fields.items():
-                type_name, value = structs.python_to_dw_field(value)
-                json_fields.append(
-                    {"FieldName": key, "Item": value, "ItemElementName": type_name},
-                )
-        data = {"Fields": json_fields}
-
+        data = {"Fields": structs.index_fields(fields or {})}
         resp = self.organization.client.conn.post_json(endpoint, json=data)
         # Response should comprise the created document
         return document.Document(resp, self)

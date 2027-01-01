@@ -52,8 +52,8 @@ class DocuwareClient:
             authenticator=authenticator,
             timeout=timeout,
         )
-        self.endpoints: structs.Endpoints = structs.EMPTY_ENDPOINT_TABLE
-        self.resources: structs.Resources = structs.EMPTY_RESOURCE_TABLE
+        self.endpoints: structs.Endpoints = structs.Endpoints({})
+        self.resources: structs.Resources = structs.Resources({})
         self.version: str | None = None
 
     @property

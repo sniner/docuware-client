@@ -82,6 +82,7 @@ class ConnectionP(Protocol):
         headers: dict[str, str] | None = None,
         json: dict[str, Any] | None = None,
         data: dict[str, Any] | str | bytes | None = None,
+        params: dict[str, str] | None = None,
     ) -> Any: ...
 
     def post_text(
@@ -90,6 +91,7 @@ class ConnectionP(Protocol):
         headers: dict[str, str] | None = None,
         json: dict[str, Any] | None = None,
         data: dict[str, Any] | str | bytes | None = None,
+        params: dict[str, str] | None = None,
     ) -> str: ...
 
     def put(
@@ -110,6 +112,15 @@ class ConnectionP(Protocol):
         data: dict[str, Any] | str | bytes | None = None,
     ) -> Any: ...
 
+    def put_text(
+        self,
+        path: str,
+        headers: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
+        json: dict[str, Any] | None = None,
+        data: dict[str, Any] | str | bytes | None = None,
+    ) -> str: ...
+
     def get(
         self,
         path: str,
@@ -117,9 +128,19 @@ class ConnectionP(Protocol):
         params: dict[str, str] | None = None,
     ) -> httpx2.Response: ...
 
-    def get_json(self, path: str, headers: dict[str, str] | None = None) -> Any: ...
+    def get_json(
+        self,
+        path: str,
+        headers: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
+    ) -> Any: ...
 
-    def get_text(self, path: str, headers: dict[str, str] | None = None) -> str: ...
+    def get_text(
+        self,
+        path: str,
+        headers: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
+    ) -> str: ...
 
     def delete(
         self,

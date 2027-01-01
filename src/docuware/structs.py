@@ -17,9 +17,6 @@ class Endpoints(cidict.CaseInsensitiveDict[str]):
             self[link["rel"]] = link["href"]
 
 
-EMPTY_ENDPOINT_TABLE = Endpoints(config={})
-
-
 class ResourcePattern:
     def __init__(self, config: dict[str, str] | cidict.CaseInsensitiveDict[str]):
         self.name = config.get("Name") or "UndefinedResourcePattern"
@@ -76,7 +73,13 @@ class Resources(cidict.CaseInsensitiveDict[ResourcePattern]):
             self[r.name] = r
 
 
-EMPTY_RESOURCE_TABLE = Resources(config={})
+def index_fields(fields: dict[str, Any]) -> list[dict[str, Any]]:
+    """Index fields in the form in which the server expects them."""
+    result = []
+    for name, value in fields.items():
+        type_name, item = python_to_dw_field(value)
+        result.append({"FieldName": name, "Item": item, "ItemElementName": type_name})
+    return result
 
 
 def python_to_dw_field(value: Any) -> tuple[str, Any]:

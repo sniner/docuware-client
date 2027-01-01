@@ -21,6 +21,9 @@ _QUOTE_CHARS: dict[QuoteMode, frozenset] = {
 
 
 class Dialog:
+    #: Whether the fields of this type of dialog can be fetched
+    _HAS_FIELDS: ClassVar[bool] = False
+
     def __init__(self, config: dict, file_cabinet: FileCabinet):
         self.file_cabinet = file_cabinet
         self.client = file_cabinet.organization.client
@@ -35,20 +38,8 @@ class Dialog:
 
     @staticmethod
     def from_config(config: dict, file_cabinet: FileCabinet) -> Dialog:
-        dlg_type = config.get("Type")
-        if dlg_type == "Search":
-            return SearchDialog(config, file_cabinet)
-        elif dlg_type == "Store":
-            return StoreDialog(config, file_cabinet)
-        elif dlg_type == "ResultList":
-            return ResultListDialog(config, file_cabinet)
-        elif dlg_type == "TaskList":
-            return TaskListDialog(config, file_cabinet)
-        elif dlg_type == "InfoDialog":
-            return InfoDialog(config, file_cabinet)
-        elif dlg_type == "ResultTree":
-            return ResultTree(config, file_cabinet)
-        return Dialog(config, file_cabinet)
+        cls = _BY_TYPE.get(config.get("Type", ""), Dialog)
+        return cls(config, file_cabinet)
 
     def _load(self) -> None:
         """Fetch the full dialog config and populate fields. Results are cached."""
@@ -76,17 +67,17 @@ class Dialog:
 
     @property
     def fields(self) -> dict[str, SearchField]:
-        return {}
+        if not self._HAS_FIELDS:
+            return {}
+        self._load()
+        return self._fields or {}
 
     def __str__(self) -> str:
         return f"{self.__class__.__name__} '{self.name}' [{self.id}]"
 
 
 class StoreDialog(Dialog):
-    @property
-    def fields(self) -> dict[str, SearchField]:
-        self._load()
-        return self._fields or {}
+    _HAS_FIELDS = True
 
 
 class ResultListDialog(Dialog):
@@ -102,13 +93,12 @@ class ResultTree(Dialog):
 
 
 class TaskListDialog(Dialog):
-    @property
-    def fields(self) -> dict[str, SearchField]:
-        self._load()
-        return self._fields or {}
+    _HAS_FIELDS = True
 
 
 class SearchDialog(Dialog):
+    _HAS_FIELDS = True
+
     def __init__(self, config: dict, file_cabinet: FileCabinet):
         super().__init__(config, file_cabinet)
         self._query: SearchQuery | None = None
@@ -120,11 +110,6 @@ class SearchDialog(Dialog):
             raise errors.InternalError("Endpoint 'dialogExpression' missing")
         # NB: SearchQuery depends on self.fields being populated first
         self._query = SearchQuery(query_config, self)
-
-    @property
-    def fields(self) -> dict[str, SearchField]:
-        self._load()
-        return self._fields or {}
 
     def search(
         self,
@@ -141,6 +126,16 @@ class SearchDialog(Dialog):
             order_by=order_by,
             quote=quote,
         )
+
+
+_BY_TYPE: dict[str, type[Dialog]] = {
+    "Search": SearchDialog,
+    "Store": StoreDialog,
+    "ResultList": ResultListDialog,
+    "TaskList": TaskListDialog,
+    "InfoDialog": InfoDialog,
+    "ResultTree": ResultTree,
+}
 
 
 class SearchField:

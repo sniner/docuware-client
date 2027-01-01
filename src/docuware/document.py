@@ -83,14 +83,7 @@ class Document:
 
     def update(self, fields: dict[str, Any]) -> Document:
         self._assert_alive()
-        json_fields = []
-        for key, value in fields.items():
-            type_name, value = structs.python_to_dw_field(value)
-            json_fields.append(
-                {"FieldName": key, "Item": value, "ItemElementName": type_name},
-            )
-
-        data = {"Field": json_fields}
+        data = {"Field": structs.index_fields(fields)}
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
 
         endpoint = self.endpoints.get("fields")
