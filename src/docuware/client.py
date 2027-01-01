@@ -5,9 +5,10 @@ import os
 import pathlib
 import warnings
 from collections.abc import Callable, Iterator
-from typing import Any, Self
+from typing import Any, Literal, Self, overload
 
-from docuware import auth, conn, errors, oauth, organization, persistence, structs, types
+from docuware import auth, conn, errors, oauth, persistence, structs, types
+from docuware.organization import Organization
 
 log = logging.getLogger(__name__)
 
@@ -36,7 +37,7 @@ def _same_server(stored_url: str | None, url: str) -> bool:
     return left == right
 
 
-class DocuwareClient(types.DocuwareClientP):
+class DocuwareClient:
     def __init__(
         self,
         url: str,
@@ -56,18 +57,22 @@ class DocuwareClient(types.DocuwareClientP):
         self.version: str | None = None
 
     @property
-    def organizations(self) -> Iterator[types.OrganizationP]:
+    def organizations(self) -> Iterator[Organization]:
         result = self.conn.get_json(self.endpoints["organizations"])
-        return (
-            organization.Organization(org, self) for org in result.get("Organization", [])
-        )
+        return (Organization(org, self) for org in result.get("Organization", []))
 
+    @overload
+    def organization(self, key: str, *, required: Literal[True]) -> Organization: ...
+
+    @overload
     def organization(
         self,
         key: str,
         *,
-        required: bool = False,
-    ) -> types.OrganizationP | None:
+        required: Literal[False] = False,
+    ) -> Organization | None: ...
+
+    def organization(self, key: str, *, required: bool = False) -> Organization | None:
         """Access organization by id or name."""
         return structs.first_item_by_id_or_name(
             self.organizations,

@@ -1,14 +1,18 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from datetime import date
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from docuware import document, errors, fields, parser, structs, types, utils
 
 # Re-exported here for backwards compatibility; canonical home is docuware.types.
 from docuware.types import Operation, QuoteMode
+
+if TYPE_CHECKING:
+    from docuware.conn import Connection
+    from docuware.filecabinet import FileCabinet
 
 log = logging.getLogger(__name__)
 
@@ -20,20 +24,20 @@ _QUOTE_CHARS: dict[QuoteMode, frozenset] = {
 
 
 class Dialog:
-    def __init__(self, config: dict, file_cabinet: types.FileCabinetP):
+    def __init__(self, config: dict, file_cabinet: FileCabinet):
         self.file_cabinet = file_cabinet
         self.client = file_cabinet.organization.client
         # DisplayName is optional in the XSD; fall back to Id so name is never empty
-        self.name = config.get("DisplayName") or config.get("Id", "")
-        self.type = config.get("Type")
-        self.id = config.get("Id", "")
+        self.name: str = config.get("DisplayName") or config.get("Id", "")
+        self.type: str | None = config.get("Type")
+        self.id: str = config.get("Id", "")
         self.is_default: bool = bool(config.get("IsDefault", False))
         self.associated_dialog_id: str = config.get("AssignedDialogId", "")
         self.endpoints = structs.Endpoints(config)
-        self._fields: dict[str, types.SearchFieldP] | None = None
+        self._fields: dict[str, SearchField] | None = None
 
     @staticmethod
-    def from_config(config: dict, file_cabinet: types.FileCabinetP) -> Dialog:
+    def from_config(config: dict, file_cabinet: FileCabinet) -> Dialog:
         dlg_type = config.get("Type")
         if dlg_type == "Search":
             return SearchDialog(config, file_cabinet)
@@ -63,13 +67,13 @@ class Dialog:
         """Hook called after _load() populates fields. Override in subclasses."""
 
     @property
-    def associated_dialog(self) -> types.DialogP | None:
+    def associated_dialog(self) -> Dialog | None:
         if not self.associated_dialog_id:
             return None
         return self.file_cabinet.dialog(self.associated_dialog_id)
 
     @property
-    def fields(self) -> dict[str, types.SearchFieldP]:
+    def fields(self) -> dict[str, SearchField]:
         return {}
 
     def __str__(self) -> str:
@@ -78,7 +82,7 @@ class Dialog:
 
 class StoreDialog(Dialog):
     @property
-    def fields(self) -> dict[str, types.SearchFieldP]:
+    def fields(self) -> dict[str, SearchField]:
         self._load()
         return self._fields or {}
 
@@ -97,13 +101,13 @@ class ResultTree(Dialog):
 
 class TaskListDialog(Dialog):
     @property
-    def fields(self) -> dict[str, types.SearchFieldP]:
+    def fields(self) -> dict[str, SearchField]:
         self._load()
         return self._fields or {}
 
 
 class SearchDialog(Dialog):
-    def __init__(self, config: dict, file_cabinet: types.FileCabinetP):
+    def __init__(self, config: dict, file_cabinet: FileCabinet):
         super().__init__(config, file_cabinet)
         self._query: SearchQuery | None = None
 
@@ -116,7 +120,7 @@ class SearchDialog(Dialog):
         self._query = SearchQuery(query_config, self)
 
     @property
-    def fields(self) -> dict[str, types.SearchFieldP]:
+    def fields(self) -> dict[str, SearchField]:
         self._load()
         return self._fields or {}
 
@@ -161,8 +165,8 @@ class SearchField:
 
 class ConditionParser:
     def __init__(self, dialog: SearchDialog):
-        self.fields_by_name: dict[str, types.SearchFieldP] = {}
-        self.fields_by_id: dict[str, types.SearchFieldP] = {}
+        self.fields_by_name: dict[str, SearchField] = {}
+        self.fields_by_id: dict[str, SearchField] = {}
         for field in dialog.fields.values():
             self.fields_by_name[utils.name_key(field.name)] = field
             self.fields_by_id[utils.name_key(field.id)] = field
@@ -175,7 +179,7 @@ class ConditionParser:
             return value.isoformat()
         return utils.quote_value(str(value), _QUOTE_CHARS[quote])
 
-    def field_by_name(self, name: str) -> types.SearchFieldP:
+    def field_by_name(self, name: str) -> SearchField:
         iname = utils.name_key(name)
         if iname in self.fields_by_id:
             field = self.fields_by_id[iname]
@@ -188,12 +192,12 @@ class ConditionParser:
     def _term(
         self,
         name: str,
-        value: str | Sequence[str | None],
+        value: types.SearchValueT | Sequence[types.SearchValueT],
         quote: QuoteMode = QuoteMode.NONE,
     ) -> tuple[str, list[str | None]]:
         field = self.field_by_name(name)
         converted: list[str | None]
-        if isinstance(value, (list, tuple)):
+        if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
             if len(value) == 2 and (value[0] is None or value[1] is None):
                 # Open-ended range: keep None as None so JSON serialises it
                 # as null (DocuWare expects null for open range bounds).
@@ -209,13 +213,13 @@ class ConditionParser:
 
     def parse_list(
         self,
-        conditions: list[str] | tuple[str],
+        conditions: Iterable[str],
     ) -> list[tuple[str, list[str | None]]]:
         return [self._term(*parser.parse_search_condition(c)) for c in conditions]
 
     def parse_dict(
         self,
-        conditions: dict[str, str | list[str | None]],
+        conditions: Mapping[str, types.SearchValueT | Sequence[types.SearchValueT]],
         quote: QuoteMode = QuoteMode.PARTIAL,
     ) -> list[tuple[str, list[str | None]]]:
         return [self._term(k, v, quote) for k, v in conditions.items()]
@@ -227,10 +231,10 @@ class ConditionParser:
     ) -> list[tuple[str, list[str | None]]]:
         if isinstance(conditions, str):
             return self.parse_list([conditions])
-        elif isinstance(conditions, (list, tuple)):
-            return self.parse_list(conditions)
-        else:
+        elif isinstance(conditions, Mapping):
             return self.parse_dict(conditions, quote)
+        else:
+            return self.parse_list(conditions)
 
 
 class SearchQuery:
@@ -245,7 +249,7 @@ class SearchQuery:
         self.cond_parser = ConditionParser(self.dialog)
 
     @property
-    def conn(self) -> types.ConnectionP:
+    def conn(self) -> Connection:
         return self.dialog.client.conn
 
     _DIRECTION_MAP: ClassVar[dict[str, str]] = {
@@ -315,7 +319,7 @@ class SearchResult:
 
     def __init__(self, config: dict, query: SearchQuery):
         self.query = query
-        self.count = config.get("Count", {}).get("Value", 0)
+        self.count: int = config.get("Count", {}).get("Value", 0)
         self.endpoints = structs.Endpoints(config)
         self.items = self._items(config)
 
@@ -342,13 +346,13 @@ class SearchResult:
 class SearchResultItem:
     def __init__(self, config: dict, result: SearchResult):
         self.result = result
-        self.id = config.get("Id")
+        self.id: int = config.get("Id", -1)  # default of the XSD
         self.fields = [fields.FieldValue.from_config(f) for f in config.get("Fields", [])]
-        self.content_type = config.get("ContentType")
-        self.title = config.get("Title")
-        self.file_cabinet_id = config.get("FileCabinetId")
+        self.content_type: str | None = config.get("ContentType")
+        self.title: str | None = config.get("Title")
+        self.file_cabinet_id: str | None = config.get("FileCabinetId")
         self.endpoints = structs.Endpoints(config)
-        self._document = None
+        self._document: document.Document | None = None
 
     def thumbnail(self) -> tuple[bytes, str, str]:
         dw = self.result.query.dialog.client

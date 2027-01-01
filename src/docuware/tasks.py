@@ -1,16 +1,20 @@
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
 
-from docuware import structs, types, utils
+from docuware import structs, utils
+
+if TYPE_CHECKING:
+    from docuware.organization import Organization
 
 log = logging.getLogger(__name__)
 
 
-class MyTasks(types.MyTasksP):
+class MyTasks:
     """Not working!"""
 
-    def __init__(self, config: dict, organization: types.OrganizationP):
+    def __init__(self, config: dict, organization: Organization):
         self.organization = organization
         self.endpoints = structs.Endpoints(config)
         self._tasks = None

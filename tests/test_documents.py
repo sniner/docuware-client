@@ -110,10 +110,10 @@ class TestDocumentOperations(unittest.TestCase):
 
         from docuware.document import Document
         from docuware.filecabinet import FileCabinet
-        from docuware.types import OrganizationP
+        from docuware.organization import Organization
 
         # Proper setup
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_org.client = self.client
         # So fc.organization.client works if fc.organization is MockOrg.
         # But we are mocking it, so we can just set it.
@@ -143,9 +143,9 @@ class TestDocumentOperations(unittest.TestCase):
 
         from docuware.document import Document
         from docuware.filecabinet import FileCabinet
-        from docuware.types import OrganizationP
+        from docuware.organization import Organization
 
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_org.client = self.client
 
         fc = FileCabinet({"Id": "fc1"}, mock_org)
@@ -191,9 +191,9 @@ class TestDocumentOperations(unittest.TestCase):
 
         from docuware.document import Document
         from docuware.filecabinet import FileCabinet
-        from docuware.types import OrganizationP
+        from docuware.organization import Organization
 
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_org.client = self.client
 
         fc = FileCabinet({"Id": "fc1"}, mock_org)
@@ -220,9 +220,9 @@ class TestDocumentOperations(unittest.TestCase):
 
         from docuware.document import Document
         from docuware.filecabinet import FileCabinet
-        from docuware.types import OrganizationP
+        from docuware.organization import Organization
 
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_org.client = self.client
         fc = FileCabinet({"Id": "fc1"}, mock_org)
 
@@ -321,9 +321,9 @@ class TestDocumentAdditional(unittest.TestCase):
 
         from docuware.document import Document
         from docuware.filecabinet import FileCabinet
-        from docuware.types import OrganizationP
+        from docuware.organization import Organization
 
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_org.client = self.client
         fc = FileCabinet({"Id": self.fc_id}, mock_org)
         links = [
@@ -389,9 +389,9 @@ class TestDocumentAdditional(unittest.TestCase):
 
         from docuware.document import Document
         from docuware.filecabinet import FileCabinet
-        from docuware.types import OrganizationP
+        from docuware.organization import Organization
 
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_org.client = self.client
         fc = FileCabinet({"Id": self.fc_id}, mock_org)
         doc = Document(

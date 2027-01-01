@@ -1,14 +1,10 @@
 from __future__ import annotations
 
 import enum
-from collections.abc import Generator, Iterator, Sequence
-from typing import (
-    Any,
-    Literal,
-    Protocol,
-    TypeVar,
-    overload,
-)
+from collections.abc import Mapping, Sequence
+from datetime import date
+from decimal import Decimal
+from typing import Any, Protocol
 
 import httpx2
 
@@ -48,23 +44,6 @@ class QuoteMode(enum.Enum):
     ALL = "all"
     """Escape ``(``, ``)``, ``*``, and ``?``.  Use this when wildcard
     characters must be treated as literals."""
-
-
-class IdP(Protocol):
-    @property
-    def id(self) -> str: ...
-    @id.setter
-    def id(self, value: str) -> None: ...
-
-
-class IdNameP(IdP, Protocol):
-    @property
-    def name(self) -> str: ...
-    @name.setter
-    def name(self, value: str) -> None: ...
-
-
-IdNameT = TypeVar("IdNameT", bound="IdNameP")
 
 
 class AuthenticatorP(Protocol):
@@ -157,324 +136,19 @@ class ConnectionP(Protocol):
     ) -> tuple[bytes, str, str]: ...
 
 
-class DocuwareClientP(Protocol):
-    conn: ConnectionP
-    version: str | None
-
-    @property
-    def organizations(self) -> Iterator[OrganizationP]: ...
-
-    def organization(
-        self,
-        key: str,
-        *,
-        required: bool = False,
-    ) -> OrganizationP | None: ...
-
-    def login(
-        self,
-        username: str | None = None,
-        password: str | None = None,
-        organization: str | None = None,
-    ) -> DocuwareClientP: ...
-
-    def logoff(self) -> None: ...
-
-    def close(self) -> None: ...
-
-
 ConfigItemT = list[dict[str, str]]
 ConfigT = dict[str, ConfigItemT] | cidict.CaseInsensitiveDict[ConfigItemT]
 
+SearchValueT = str | int | float | Decimal | date | None
+"""A value to search for. ``None`` finds empty fields."""
 
-class EndpointsP(Protocol):
-    def __init__(self, config: ConfigT) -> None: ...
+SearchConditionsT = (
+    str | Sequence[str] | Mapping[str, SearchValueT | Sequence[SearchValueT]]
+)
+"""``"FIELD=value"``, several of these, or a dict of fields and values.
 
-    def __getitem__(self, key: str) -> str: ...
+Two values are a range, in which ``None`` leaves one end open.
+"""
 
-    def __setitem__(self, key: str, value: str) -> None: ...
-
-    def __delitem__(self, key: str) -> None: ...
-
-    def __iter__(self) -> Iterator[str]: ...
-
-    def __len__(self) -> int: ...
-
-
-class UserP(IdNameP, Protocol):
-    @property
-    def active(self) -> bool: ...
-
-    @active.setter
-    def active(self, state: bool) -> None: ...
-
-    def as_dict(self, overrides: dict[str, Any] | None = None) -> dict[str, str]: ...
-
-    def make_db_name(self) -> str: ...
-
-    def add_to_group(self, group: GroupP) -> bool: ...
-
-    def remove_from_group(self, group: GroupP) -> bool: ...
-
-
-class UsersP(Protocol):
-    def __init__(self, organization: OrganizationP): ...
-
-    def __iter__(self) -> Iterator[UserP]: ...
-
-    def __getitem__(self, key: str) -> UserP: ...
-
-    def get(self, key: str, default: UserP | None = None) -> UserP | None: ...
-
-    def add(self, user: UserP, password: str | None = None) -> UserP | None: ...
-
-
-class GroupP(IdNameP, Protocol):
-    @staticmethod
-    def from_response(response: dict, organization: OrganizationP) -> GroupP: ...
-
-    @property
-    def users(self) -> Generator[UserP, None, None]: ...
-
-    def add_user(self, user: UserP) -> bool: ...
-
-    def remove_user(self, user: UserP) -> bool: ...
-
-
-class GroupsP(Protocol):
-    def __init__(self, organization: OrganizationP): ...
-
-    def __iter__(self) -> Iterator[GroupP]: ...
-
-    def __getitem__(self, key: str) -> GroupP: ...
-
-    def get(self, key: str, default: GroupP | None = None) -> GroupP | None: ...
-
-
-class OrganizationP(IdNameP, Protocol):
-    @property
-    def client(self) -> DocuwareClientP: ...
-    @property
-    def endpoints(self) -> EndpointsP: ...
-
-    @property
-    def conn(self) -> ConnectionP: ...
-
-    @property
-    def all_cabinets(self) -> list[FileCabinetP]: ...
-
-    @property
-    def file_cabinets(self) -> list[FileCabinetP]: ...
-
-    @overload
-    def file_cabinet(self, key: str, *, required: Literal[True]) -> FileCabinetP: ...
-
-    @overload
-    def file_cabinet(
-        self,
-        key: str,
-        *,
-        required: Literal[False] = False,
-    ) -> FileCabinetP | None: ...
-
-    def file_cabinet(
-        self,
-        key: str,
-        *,
-        required: bool = False,
-    ) -> FileCabinetP | None: ...
-
-    @property
-    def baskets(self) -> list[FileCabinetP]: ...
-
-    @overload
-    def basket(self, key: str, *, required: Literal[True]) -> FileCabinetP: ...
-
-    @overload
-    def basket(
-        self,
-        key: str,
-        *,
-        required: Literal[False] = False,
-    ) -> FileCabinetP | None: ...
-
-    def basket(
-        self,
-        key: str,
-        *,
-        required: bool = False,
-    ) -> FileCabinetP | None: ...
-
-    @property
-    def info(self) -> cidict.CaseInsensitiveDict: ...
-
-    @property
-    def my_tasks(self) -> Sequence: ...
-
-    @property
-    def users(self) -> UsersP: ...
-
-    @property
-    def groups(self) -> GroupsP: ...
-
-
-class FileCabinetP(IdNameP, Protocol):
-    @property
-    def is_basket(self) -> bool: ...
-
-    @property
-    def organization(self) -> OrganizationP: ...
-
-    @property
-    def dialogs(self) -> Sequence[DialogP]: ...
-
-    @overload
-    def dialog(self, key: str, *, required: Literal[True]) -> DialogP: ...
-
-    @overload
-    def dialog(
-        self,
-        key: str,
-        *,
-        required: Literal[False] = False,
-    ) -> DialogP | None: ...
-
-    def dialog(self, key: str, *, required: bool = False) -> DialogP | None: ...
-
-    @overload
-    def search_dialog(
-        self,
-        key: str | None = None,
-        *,
-        required: Literal[True],
-    ) -> SearchDialogP: ...
-
-    @overload
-    def search_dialog(
-        self,
-        key: str | None = None,
-        *,
-        required: Literal[False] = False,
-    ) -> SearchDialogP | None: ...
-
-    def search_dialog(
-        self,
-        key: str | None = None,
-        *,
-        required: bool = False,
-    ) -> SearchDialogP | None: ...
-
-    def create_document(
-        self,
-        fields: dict[str, Any] | None = None,
-    ) -> DocumentP: ...
-
-    def get_document(self, doc_id: str | int) -> DocumentP: ...
-
-
-class SearchFieldP(IdNameP, Protocol):
-    @property
-    def dialog(self) -> DialogP: ...
-
-    length: int
-    type: str | None
-
-    def values(self) -> list[Any]: ...
-
-
-class DialogP(IdNameP, Protocol):
-    client: DocuwareClientP
-
-    @staticmethod
-    def from_config(config: dict, file_cabinet: FileCabinetP) -> DialogP: ...
-
-    @property
-    def fields(self) -> dict[str, SearchFieldP]: ...
-
-
-SearchConditionsT = str | list[str] | tuple[str] | dict[str, str | list[str | None]]
-
-# (field_name_or_id, direction) — direction is "asc" | "desc" | "default" (case-insensitive)
 OrderByT = Sequence[tuple[str, str]]
-
-
-class SearchDialogP(DialogP, Protocol):
-    @property
-    def fields(self) -> dict[str, SearchFieldP]: ...
-
-    def search(
-        self,
-        conditions: SearchConditionsT,
-        operation: str | Operation | None = None,
-        order_by: OrderByT | None = None,
-        quote: QuoteMode = QuoteMode.PARTIAL,
-    ) -> SearchResultP: ...
-
-
-class SearchResultP(Protocol):
-    count: int
-
-    def __iter__(self) -> Iterator[SearchResultItemP]: ...
-
-
-class SearchResultItemP(Protocol):
-    def thumbnail(self) -> tuple[bytes, str, str]: ...
-
-    @property
-    def id(self) -> Any | None: ...
-
-    @property
-    def title(self) -> str | None: ...
-
-    @property
-    def content_type(self) -> str | None: ...
-
-    @property
-    def file_cabinet_id(self) -> str | None: ...
-
-    @property
-    def document(self) -> DocumentP: ...
-
-    @property
-    def fields(self) -> Sequence[FieldValueP]: ...
-
-
-class DocumentP(Protocol):
-    @property
-    def id(self) -> str | None: ...
-    @id.setter
-    def id(self, value: str | None) -> None: ...
-    @property
-    def title(self) -> str | None: ...
-    @property
-    def attachments(self) -> Sequence[DocumentAttachmentP]: ...
-    @property
-    def fields(self) -> Sequence[FieldValueP]: ...
-
-    def update(self, fields: dict[str, Any]) -> DocumentP: ...
-
-    def upload_attachment(self, file: Any | str) -> DocumentAttachmentP: ...
-
-    def download(self, keep_annotations: bool = True) -> tuple[bytes, str, str]: ...
-
-
-class DocumentAttachmentP(IdNameP, Protocol):
-    @property
-    def document(self) -> DocumentP: ...
-    @property
-    def content_type(self) -> str | None: ...
-    @property
-    def filename(self) -> str | None: ...
-
-    def download(self, keep_annotations: bool = False) -> tuple[bytes, str, str]: ...
-    def delete(self) -> None: ...
-
-
-class FieldValueP(IdNameP, Protocol):
-    value: Any
-    content_type: str | None
-    read_only: bool
-    internal: bool
-
-
-class MyTasksP(Protocol): ...
+"""Pairs of field name or ID and direction: ``asc``, ``desc`` or ``default``."""

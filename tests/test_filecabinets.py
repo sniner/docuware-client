@@ -6,7 +6,6 @@ import httpx2
 
 from docuware import Basket, DocuwareClient, FileCabinet
 from docuware.organization import Organization
-from docuware.types import DocuwareClientP
 
 
 class TestFileCabinetOperations(unittest.TestCase):
@@ -47,9 +46,9 @@ class TestFileCabinetOperations(unittest.TestCase):
 
     def test_create_document(self):
         from docuware.filecabinet import FileCabinet
-        from docuware.types import OrganizationP
+        from docuware.organization import Organization
 
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_org.client = self.client
 
         fc = FileCabinet(
@@ -72,7 +71,7 @@ class TestFileCabinetOperations(unittest.TestCase):
 
 class TestBasketSeparation(unittest.TestCase):
     def _make_org(self, fc_response):
-        mock_client = MagicMock(spec=DocuwareClientP)
+        mock_client = MagicMock(spec=DocuwareClient)
         mock_conn = MagicMock()
         mock_client.conn = mock_conn
         mock_conn.get_json.return_value = fc_response
@@ -181,9 +180,9 @@ class TestGetDocument(unittest.TestCase):
 
     def test_get_document_by_id(self):
         from docuware.filecabinet import FileCabinet
-        from docuware.types import OrganizationP
+        from docuware.organization import Organization
 
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_org.client = self.client
         fc = FileCabinet(
             {
@@ -205,9 +204,9 @@ class TestGetDocument(unittest.TestCase):
 class TestFileCabinetStr(unittest.TestCase):
     def test_file_cabinet_str(self):
         from docuware.filecabinet import FileCabinet
-        from docuware.types import OrganizationP
+        from docuware.organization import Organization
 
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_org.client = MagicMock()
         fc = FileCabinet({"Id": "fc1", "Name": "Archive"}, mock_org)
         s = str(fc)

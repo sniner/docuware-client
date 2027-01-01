@@ -3,12 +3,11 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from decimal import Decimal
-from typing import (
-    Any,
-    overload,
-)
+from typing import Any, Literal, TypeVar, overload
 
 from docuware import cidict, errors, types, utils
+
+T = TypeVar("T")
 
 
 class Endpoints(cidict.CaseInsensitiveDict[str]):
@@ -110,31 +109,41 @@ def python_to_dw_field(value: Any) -> tuple[str, Any]:
 
 @overload
 def first_item_by_id_or_name(
-    items: Iterable[types.IdNameT],
+    items: Iterable[T],
     key: str,
     *,
-    default: types.IdNameT,
-    required: bool = False,
-) -> types.IdNameT: ...
+    default: None = None,
+    required: Literal[True],
+) -> T: ...
 
 
 @overload
 def first_item_by_id_or_name(
-    items: Iterable[types.IdNameT],
+    items: Iterable[T],
+    key: str,
+    *,
+    default: T,
+    required: bool = False,
+) -> T: ...
+
+
+@overload
+def first_item_by_id_or_name(
+    items: Iterable[T],
     key: str,
     *,
     default: None = None,
-    required: bool = True,
-) -> types.IdNameT: ...
+    required: bool = False,
+) -> T | None: ...
 
 
 def first_item_by_id_or_name(
-    items: Iterable[types.IdNameT],
+    items: Iterable[T],
     key: str,
     *,
-    default: types.IdNameT | None = None,
+    default: T | None = None,
     required: bool = False,
-) -> types.IdNameT | None:
+) -> T | None:
     name = utils.name_key(key)
     for item in items:
         i_id = getattr(item, "id", None)
@@ -151,31 +160,41 @@ def first_item_by_id_or_name(
 
 @overload
 def first_item_by_class(
-    items: Iterable[types.IdNameT],
+    items: Iterable[T],
     cls: type,
     *,
-    default: types.IdNameT,
-    required: bool = False,
-) -> types.IdNameT: ...
+    default: None = None,
+    required: Literal[True],
+) -> T: ...
 
 
 @overload
 def first_item_by_class(
-    items: Iterable[types.IdNameT],
+    items: Iterable[T],
+    cls: type,
+    *,
+    default: T,
+    required: bool = False,
+) -> T: ...
+
+
+@overload
+def first_item_by_class(
+    items: Iterable[T],
     cls: type,
     *,
     default: None = None,
-    required: bool = True,
-) -> types.IdNameT: ...
+    required: bool = False,
+) -> T | None: ...
 
 
 def first_item_by_class(
-    items: Iterable[types.IdNameT],
+    items: Iterable[T],
     cls: type,
     *,
-    default: types.IdNameT | None = None,
+    default: T | None = None,
     required: bool = False,
-) -> types.IdNameT | None:
+) -> T | None:
     for item in items:
         if isinstance(item, cls):
             return item

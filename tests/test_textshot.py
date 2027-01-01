@@ -7,8 +7,8 @@ from docuware import DocuwareClient, TextShot
 from docuware.cidict import CaseInsensitiveDict
 from docuware.document import Document
 from docuware.filecabinet import FileCabinet
+from docuware.organization import Organization
 from docuware.textshot import TableZone, TextLine, TextPage, TextZone, Word
-from docuware.types import OrganizationP
 
 # A small handcrafted payload that matches the structure of a real
 # /Sections/{id}/Textshot response (intellix:DocumentContent).
@@ -289,7 +289,7 @@ class TestAttachmentTextshot(unittest.TestCase):
         self.client.conn.session = httpx2.Client(transport=httpx2.MockTransport(handler))
         self.client.login("user", "pass")
 
-        mock_org = MagicMock(spec=OrganizationP)
+        mock_org = MagicMock(spec=Organization)
         mock_org.client = self.client
         self.fc = FileCabinet({"Id": "fc1"}, mock_org)
         self.doc = Document(
