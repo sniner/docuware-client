@@ -45,14 +45,12 @@ def test_search_field_lookup_by_label(stored, key):
 def test_cli_finds_file_cabinet(stored, key):
     fc = SimpleNamespace(name=stored)
     client: Any = SimpleNamespace(organizations=[SimpleNamespace(all_cabinets=[fc])])
-    assert cli.get_file_cabinet(client, key) is fc
+    args = argparse.Namespace(file_cabinet=key)
+    assert cli.get_file_cabinet(client, args) is fc
 
 
 @FORMS
 def test_cli_lists_file_cabinet(stored, key, monkeypatch, capsys):
-    monkeypatch.setattr("sys.argv", ["dw-client", "list", "--file-cabinet", key])
-    args: argparse.Namespace = cli.parse_arguments()
-
     class Cabinet:
         name = stored
         dialogs: list[Any] = []
@@ -63,7 +61,9 @@ def test_cli_lists_file_cabinet(stored, key, monkeypatch, capsys):
     client: Any = SimpleNamespace(
         organizations=[SimpleNamespace(all_cabinets=[Cabinet()])],
     )
-    cli.list_cmd(client, args)
+    monkeypatch.setattr(cli, "connect", lambda _args: client)
+    with pytest.raises(SystemExit):
+        cli.main(["list", "--file-cabinet", key])
     assert "found" in capsys.readouterr().out
 
 

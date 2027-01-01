@@ -38,9 +38,16 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
   connection or the refresh token
 - **`SearchDialog.search()`** accepts any sequence or mapping as conditions, not only ``list``,
   ``tuple`` and ``dict``
+- **`dw-client`**: error messages begin with ``ERROR:`` in all commands and name the command that
+  helps, for example to list the file cabinets. ``--help`` describes each command
+- **`dw-client update`** without fields is an error with exit code 1. Previously it printed a
+  message and the exit code was 0
 
 ### Fixed
 
+- **`dw-client create`** checks the fields and the file before it connects. Previously it created
+  a document without the file if the file did not exist, and skipped arguments that are not
+  ``FIELDNAME=VALUE`` with a warning. ``update`` skipped them as well
 - **Type checkers** no longer report errors for documented calls such as
   ``item.document.delete()``, ``attachment.text()`` or a search with dates
 - **`Document.id`** is annotated as ``int``, as in the XSD of the platform. The annotation was
