@@ -40,7 +40,7 @@ def parse_arguments() -> argparse.Namespace:
     login_parser = subparsers.add_parser("login", description="Connect to DocuWare server")
     login_parser.add_argument(
         "--url",
-        type=case_insensitive_string_opt,
+        type=str,
         help="URL of DocuWare server",
     )
     login_parser.add_argument("--username", type=str, help="Username")
