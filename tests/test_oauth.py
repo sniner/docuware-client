@@ -109,6 +109,24 @@ class TestNormalizeDocuwareUrl:
         url = "https://dw.example.com/DocuWare/Platform/Home"
         assert normalize_docuware_url(url) == url
 
+    @pytest.mark.parametrize(
+        "value, expected",
+        [
+            ("https://dw.example.com/DocuWare", "https://dw.example.com/DocuWare/Platform"),
+            ("https://dw.example.com/DocuWare/", "https://dw.example.com/DocuWare/Platform"),
+            (
+                "https://dw.example.com/docuware/platform",
+                "https://dw.example.com/docuware/platform",
+            ),
+            ("dw.example.com/DocuWare/Platform", "https://dw.example.com/DocuWare/Platform"),
+            ("localhost", "https://localhost/DocuWare/Platform"),
+            ("localhost:8080", "https://localhost:8080/DocuWare/Platform"),
+            ("dwserver:8443", "https://dwserver:8443/DocuWare/Platform"),
+        ],
+    )
+    def test_path_and_port_variants(self, value, expected):
+        assert normalize_docuware_url(value) == expected
+
 
 # --- generate_pkce ---
 

@@ -7,10 +7,14 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 
 ### Fixed
 
+- **URLs without a scheme**, such as ``acme.docuware.cloud`` or ``acme``, work in ``connect()``
+  and ``DocuwareClient``. Previously the login succeeded and the first request after it failed
 - **`dw-client login --url`** no longer converts the URL to lower case, which broke URLs
   that contain ``/DocuWare/Platform``
 - **`DocumentAttachment.download()`** returns a sanitized filename, as ``Document.download()``
   has done since 0.9.0
+- **`normalize_docuware_url()`** handles ``https://host/DocuWare``, ``localhost`` and hosts
+  with a port such as ``localhost:8080``
 
 ## [0.9.0] - 2026-07-04
 

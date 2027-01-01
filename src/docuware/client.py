@@ -6,7 +6,7 @@ import pathlib
 import warnings
 from typing import Any, Callable, Dict, Iterator, Optional, Type, Union
 
-from docuware import auth, conn, errors, organization, persistence, structs, types
+from docuware import auth, conn, errors, oauth, organization, persistence, structs, types
 
 log = logging.getLogger(__name__)
 
@@ -50,7 +50,7 @@ class DocuwareClient(types.DocuwareClientP):
         authenticator: Optional[types.AuthenticatorP] = None,
     ):
         self.conn = conn.Connection(
-            url,
+            oauth.normalize_docuware_url(url),
             case_insensitive=True,
             verify_certificate=verify_certificate,
             authenticator=authenticator,

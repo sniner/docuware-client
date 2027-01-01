@@ -112,8 +112,9 @@ def build_authorization_url(
 def normalize_docuware_url(value: str) -> str:
     """Expand a bare hostname or short tenant name to a full DocuWare Platform URL.
 
-    If the input contains no dots it is assumed to be a DocuWare Cloud tenant
-    name and ``.docuware.cloud`` is appended automatically.
+    A hostname without dots and without a port is assumed to be a DocuWare Cloud
+    tenant name and ``.docuware.cloud`` is appended automatically; ``localhost``
+    is left alone. An existing ``/DocuWare`` path is recognised in any case.
 
     Examples::
 
@@ -125,17 +126,24 @@ def normalize_docuware_url(value: str) -> str:
 
         normalize_docuware_url("https://dw.example.com/DocuWare/Platform")
         # → "https://dw.example.com/DocuWare/Platform"  (unchanged)
+
+        normalize_docuware_url("localhost:8080")
+        # → "https://localhost:8080/DocuWare/Platform"
     """
     v = value.strip()
     if not v:
         return v
-    if "/DocuWare/" in v:
+    if "://" not in v:
+        host, slash, rest = v.partition("/")
+        if "." not in host and ":" not in host and host.casefold() != "localhost":
+            host += ".docuware.cloud"
+        v = f"https://{host}{slash}{rest}"
+    parts = urllib.parse.urlsplit(v)
+    path = parts.path.rstrip("/")
+    if "/docuware/" in path.casefold():
         return v
-    if not v.startswith("http://") and not v.startswith("https://"):
-        if "." not in v:
-            v = v + ".docuware.cloud"
-        v = "https://" + v
-    return v.rstrip("/") + "/DocuWare/Platform"
+    path += "/Platform" if path.casefold().endswith("/docuware") else "/DocuWare/Platform"
+    return urllib.parse.urlunsplit(parts._replace(path=path))
 
 
 def _discover_oidc(
