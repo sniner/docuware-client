@@ -21,12 +21,14 @@ from docuware.document import Document, DocumentAttachment
 from docuware.errors import (
     AccountError,
     ApiError,
+    ConnectionFailedError,
     DataError,
     DocuwareClientException,
     InternalError,
     OAuthDiscoveryError,
     ResourceError,
     ResourceNotFoundError,
+    TokenRequestError,
     SearchConditionError,
     UserOrGroupError,
 )
@@ -61,6 +63,7 @@ Client = DocuwareClient
 __all__ = [
     "AccountError",
     "ApiError",
+    "ConnectionFailedError",
     "Authenticator",
     "Basket",
     "Client",
@@ -87,6 +90,7 @@ __all__ = [
     "ResultTree",
     "ResourceError",
     "ResourceNotFoundError",
+    "TokenRequestError",
     "SearchConditionError",
     "SearchDialog",
     "StoreDialog",

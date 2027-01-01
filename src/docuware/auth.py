@@ -162,12 +162,13 @@ class Authenticator(ABC, types.AuthenticatorP):
     ) -> Dict:
         url = conn.make_url(path)
         headers = {**BASE_HEADERS, **(headers or {}), **ACCEPT_JSON}
-        resp = conn.session.post(
-            url,
-            headers=headers,
-            data=data,
-            auth=None,  # type: ignore[arg-type]
-        )
+        with errors.translate_transport_errors(url):
+            resp = conn.session.post(
+                url,
+                headers=headers,
+                data=data,
+                auth=None,  # type: ignore[arg-type]
+            )
         if resp.is_success:
             return cijson.loads(resp.text)
         msg = _server_message(resp)
@@ -414,9 +415,9 @@ def _run_refresh_grant(
     }
     if auth.client_secret:
         data["client_secret"] = auth.client_secret
-    resp = httpx.post(
-        auth.token_endpoint or "", data=data, timeout=15, verify=_verify_tls(auth, conn)
-    )
+    url = auth.token_endpoint or ""
+    with errors.translate_transport_errors(url):
+        resp = httpx.post(url, data=data, timeout=15, verify=_verify_tls(auth, conn))
     try:
         resp.raise_for_status()
     except httpx.HTTPStatusError as exc:
@@ -424,7 +425,7 @@ def _run_refresh_grant(
             raise errors.AccountError(
                 "Refresh token expired or revoked — re-authentication required"
             ) from exc
-        raise
+        raise errors.TokenRequestError(exc) from exc
     tokens = resp.json()
     token = tokens.get("access_token")
     if not token:

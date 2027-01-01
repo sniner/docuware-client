@@ -6,6 +6,8 @@ from email.message import Message
 from email.utils import collapse_rfc2231_value
 from typing import List, Optional, Tuple
 
+from docuware import errors
+
 
 class CharReader:
     def __init__(self, text: str):
@@ -110,7 +112,9 @@ def parse_search_condition(text: str) -> Tuple[str, List[str]]:
             elif ch == "=":
                 state = _SCState.VALUE_START
             else:
-                raise ValueError(f"Unexpected character found: '{ch}'")
+                raise errors.SearchConditionError(
+                    f"Invalid search condition {text!r}: unexpected character {ch!r}"
+                )
         elif state == _SCState.VALUE_START:
             value = ""
             if ch is None:

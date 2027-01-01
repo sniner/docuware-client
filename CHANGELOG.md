@@ -5,6 +5,16 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 
 ## [Unreleased]
 
+### Added
+
+- **`ConnectionFailedError`**: the server is unreachable, the connection was lost, or a
+  request timed out. Previously the ``httpx`` exception reached the caller, and ``dw-client``
+  could print a traceback. The new exception is also an instance of that ``httpx`` exception,
+  so existing handlers keep working. If the server is unreachable while ``connect()`` looks
+  for the login endpoint, the exception is still ``OAuthDiscoveryError``
+- **`TokenRequestError`**: the identity service answered a token request with an unexpected
+  status. It is also an ``httpx.HTTPStatusError``
+
 ### Changed
 
 - **`verify_certificate=False`** in ``connect()`` now also covers the browser login and the
@@ -58,6 +68,8 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
   removed there and DocuWare rejected the search or looked for something else
 - **Quotation marks** in the dict form of a search are escaped: ``dlg.search({"NAME": 'say "x"'})``.
   Previously DocuWare rejected the search with HTTP 422
+- **Malformed search conditions** raise ``SearchConditionError``, which is a ``ValueError`` as
+  well. Previously they raised a plain ``ValueError``
 - **`DocumentAttachment.download()`** returns a sanitized filename, as ``Document.download()``
   has done since 0.9.0
 - **`normalize_docuware_url()`** handles ``https://host/DocuWare``, ``localhost`` and hosts

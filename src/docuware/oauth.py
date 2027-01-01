@@ -293,7 +293,8 @@ def exchange_pkce_code(
 
     Raises:
         errors.AccountError: If the token endpoint returns HTTP 400 (invalid/expired code).
-        httpx.HTTPStatusError: If the token endpoint returns any other error response.
+        errors.TokenRequestError: If the token endpoint returns any other error response.
+        errors.ConnectionFailedError: If the token endpoint does not answer.
     """
     data = {
         "grant_type": "authorization_code",
@@ -304,12 +305,13 @@ def exchange_pkce_code(
     }
     if client_secret:
         data["client_secret"] = client_secret
-    resp = httpx.post(
-        token_endpoint,
-        data=data,
-        timeout=15,
-        verify=verify,
-    )
+    with errors.translate_transport_errors(token_endpoint):
+        resp = httpx.post(
+            token_endpoint,
+            data=data,
+            timeout=15,
+            verify=verify,
+        )
     try:
         resp.raise_for_status()
     except httpx.HTTPStatusError as exc:
@@ -317,5 +319,5 @@ def exchange_pkce_code(
             raise errors.AccountError(
                 "Authorization code exchange failed — code may be invalid or expired"
             ) from exc
-        raise
+        raise errors.TokenRequestError(exc) from exc
     return resp.json()

@@ -142,7 +142,8 @@ class Connection(types.ConnectionP):
             params=params,
         )
         renewals = self._renewals
-        resp = self.session.request(method, url, **kwargs)
+        with errors.translate_transport_errors(url):
+            resp = self.session.request(method, url, **kwargs)
         if resp.status_code in (401, 403) and self.authenticator:
             if files and not _rewind_files(files):
                 log.warning(
@@ -153,7 +154,8 @@ class Connection(types.ConnectionP):
                 )
                 return resp
             self._renew_authentication(renewals)
-            resp = self.session.request(method, url, **kwargs)
+            with errors.translate_transport_errors(url):
+                resp = self.session.request(method, url, **kwargs)
         return resp
 
     def post(
