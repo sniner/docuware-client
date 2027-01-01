@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 import httpx2
 
-from docuware import errors, structs, utils
+from docuware import errors, structs
 
 if TYPE_CHECKING:
     from docuware.organization import Organization
@@ -192,15 +192,18 @@ class Users:
     def add(
         self,
         user: User,
-        password: str | None = None,
+        password: str,
     ) -> User | None:
+        """Create ``user`` on the server and return it as the server has it."""
+        if not password:
+            raise ValueError("A new user needs a password")
         headers = {
             "Content-Type": "application/vnd.docuware.platform.createorganizationuser+json",
         }
         body = user.as_dict()
         if "DBName" not in body:
             body["DBName"] = user.make_db_name()
-        body["Password"] = password or utils.random_password()
+        body["Password"] = password
         try:
             _result = self.organization.conn.post_json(
                 self.organization.endpoints["userInfo"],

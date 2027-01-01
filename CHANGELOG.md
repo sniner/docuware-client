@@ -28,6 +28,8 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 - **`connect()`** does not save a login whose password comes only from ``DW_PASSWORD``, so that
   the password does not end up in a file. To save it, pass it as ``password=`` or use
   ``dw-client login``
+- **`Users.add()`** requires a password. Without one it used a random password that nobody could
+  find out. To get the same, pass ``docuware.random_password()`` and keep the value
 
 ### Added
 
