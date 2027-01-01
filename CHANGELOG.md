@@ -5,6 +5,11 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 
 ## [Unreleased]
 
+### Breaking changes
+
+- **Python 3.11** is the minimum version. Python 3.9 and 3.10 no longer receive security
+  updates. With an older Python, pip keeps installing 0.9.1
+
 ## [0.9.1] - 2027-01-01
 
 ### Added
