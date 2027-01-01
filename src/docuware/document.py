@@ -142,7 +142,7 @@ class Document:
                 mime_type = guessed or mime_type
 
         try:
-            # httpx sets the multipart boundary; no manual Content-Type here
+            # httpx2 sets the multipart boundary; no manual Content-Type here
             files = {"file": (filename, content, mime_type)}
             resp = self.client.conn.post(endpoint, files=files)
         finally:

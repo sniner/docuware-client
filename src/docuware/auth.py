@@ -13,7 +13,7 @@ from collections.abc import Callable, Generator
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
-import httpx
+import httpx2
 
 from docuware import cijson, errors, persistence, types
 from docuware.conn import _server_message
@@ -32,14 +32,14 @@ __all__ = [
 ]
 
 
-class BearerAuth(httpx.Auth):
+class BearerAuth(httpx2.Auth):
     def __init__(self, token: str) -> None:
         self.token = token
 
     def auth_flow(
         self,
-        request: httpx.Request,
-    ) -> Generator[httpx.Request, httpx.Response, None]:
+        request: httpx2.Request,
+    ) -> Generator[httpx2.Request, httpx2.Response, None]:
         request.headers["Authorization"] = f"Bearer {self.token}"
         yield request
 
@@ -86,7 +86,7 @@ class Authenticator(ABC, types.AuthenticatorP):
     on_token_refresh: Callable[[dict[str, Any]], None] | None = None
 
     @abstractmethod
-    def authenticate(self, conn: types.ConnectionP) -> httpx.Client: ...
+    def authenticate(self, conn: types.ConnectionP) -> httpx2.Client: ...
 
     def add_store(
         self,
@@ -259,7 +259,7 @@ class PasswordGrantAuthenticator(Authenticator):
             "Login failed: invalid username or password",
         )
 
-    def authenticate(self, conn: types.ConnectionP) -> httpx.Client:
+    def authenticate(self, conn: types.ConnectionP) -> httpx2.Client:
         self.token = self._get_access_token(conn)
         self._apply_access_token(conn, self.token)
         return conn.session
@@ -357,7 +357,7 @@ class ClientCredentialsAuthenticator(Authenticator):
             "Client credentials login failed: invalid client_id or client_secret",
         )
 
-    def authenticate(self, conn: types.ConnectionP) -> httpx.Client:
+    def authenticate(self, conn: types.ConnectionP) -> httpx2.Client:
         self.access_token = self._get_access_token(conn)
         conn.session.auth = BearerAuth(self.access_token)
         return conn.session
@@ -402,7 +402,7 @@ def _verify_tls(
 def _run_refresh_grant(
     auth: PkceAuthenticator | TokenAuthenticator,
     conn: types.ConnectionP,
-) -> httpx.Client:
+) -> httpx2.Client:
     """Run the refresh_token grant shared by Pkce and Token authenticators.
 
     Rotates ``auth.access_token`` (and ``auth.refresh_token`` if the server
@@ -420,10 +420,10 @@ def _run_refresh_grant(
         data["client_secret"] = auth.client_secret
     url = auth.token_endpoint or ""
     with errors.translate_transport_errors(url):
-        resp = httpx.post(url, data=data, timeout=15, verify=_verify_tls(auth, conn))
+        resp = httpx2.post(url, data=data, timeout=15, verify=_verify_tls(auth, conn))
     try:
         resp.raise_for_status()
-    except httpx.HTTPStatusError as exc:
+    except httpx2.HTTPStatusError as exc:
         if exc.response.status_code == 400:
             raise errors.AccountError(
                 "Refresh token expired or revoked — re-authentication required",
@@ -619,7 +619,7 @@ class PkceAuthenticator(Authenticator):
         self.token_endpoint = bundle.get("token_endpoint")
         return True
 
-    def authenticate(self, conn: types.ConnectionP) -> httpx.Client:
+    def authenticate(self, conn: types.ConnectionP) -> httpx2.Client:
         """Refresh the access token via the refresh_token grant."""
         if not self.refresh_token or not self.token_endpoint:
             raise errors.AccountError(
@@ -737,7 +737,7 @@ class TokenAuthenticator(Authenticator):
     def login(self, conn: types.ConnectionP) -> None:
         self._apply(conn)
 
-    def authenticate(self, conn: types.ConnectionP) -> httpx.Client:
+    def authenticate(self, conn: types.ConnectionP) -> httpx2.Client:
         """Refresh the access token and re-apply it to the session."""
         return _run_refresh_grant(self, conn)
 

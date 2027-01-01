@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import httpx
+import httpx2
 import pytest
 
 from docuware import errors
@@ -12,7 +12,7 @@ BASE = "https://dw.example.com"
 
 def _conn(handler):
     c = Connection(BASE)
-    c.session = httpx.Client(transport=httpx.MockTransport(handler))
+    c.session = httpx2.Client(transport=httpx2.MockTransport(handler))
     return c
 
 
@@ -20,24 +20,24 @@ def _token_handler(token_status: int = 200, token: str = "cc_access"):
     """Discovery + token endpoint for client_credentials grant."""
     captured: dict = {}
 
-    def handler(req: httpx.Request) -> httpx.Response:
+    def handler(req: httpx2.Request) -> httpx2.Response:
         path = req.url.path
         if "/IdentityServiceInfo" in path:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"IdentityServiceUrl": f"{BASE}/DocuWare/Identity"},
             )
         if "openid-configuration" in path:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"token_endpoint": "/DocuWare/Identity/connect/token"},
             )
         if "/connect/token" in path:
             captured["body"] = req.content.decode()
             if token_status == 200:
-                return httpx.Response(200, json={"access_token": token})
-            return httpx.Response(token_status, json={"error": "invalid_client"})
-        return httpx.Response(404)
+                return httpx2.Response(200, json={"access_token": token})
+            return httpx2.Response(token_status, json={"error": "invalid_client"})
+        return httpx2.Response(404)
 
     handler.captured = captured  # type: ignore[attr-defined]
     return handler
@@ -81,21 +81,21 @@ def test_authenticate_reacquires_token_no_refresh_path():
     """Client Credentials has no refresh_token — authenticate() must re-request."""
     tokens = iter(["first", "second"])
 
-    def handler(req: httpx.Request) -> httpx.Response:
+    def handler(req: httpx2.Request) -> httpx2.Response:
         path = req.url.path
         if "/IdentityServiceInfo" in path:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"IdentityServiceUrl": f"{BASE}/DocuWare/Identity"},
             )
         if "openid-configuration" in path:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"token_endpoint": "/DocuWare/Identity/connect/token"},
             )
         if "/connect/token" in path:
-            return httpx.Response(200, json={"access_token": next(tokens)})
-        return httpx.Response(404)
+            return httpx2.Response(200, json={"access_token": next(tokens)})
+        return httpx2.Response(404)
 
     conn = _conn(handler)
     auth = ClientCredentialsAuthenticator(client_id="cid", client_secret="sec")

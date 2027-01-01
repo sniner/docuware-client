@@ -5,8 +5,8 @@ import docuware
 from docuware import JsonFileCredentialStore, connect
 
 logging.basicConfig(level=logging.INFO, stream=sys.stderr)
-logging.getLogger("httpx").setLevel(logging.WARNING)
-logging.getLogger("httpcore").setLevel(logging.WARNING)
+logging.getLogger("httpx2").setLevel(logging.WARNING)
+logging.getLogger("httpcore2").setLevel(logging.WARNING)
 
 
 def main():

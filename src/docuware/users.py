@@ -5,7 +5,7 @@ import re
 from collections.abc import Generator
 from typing import Any
 
-import httpx
+import httpx2
 
 from . import errors, structs, types, utils
 
@@ -146,7 +146,7 @@ class User:
                     self.organization.endpoints["userInfo"],
                     json=body,
                 )
-            except (httpx.HTTPError, errors.ResourceError) as exc:
+            except (httpx2.HTTPError, errors.ResourceError) as exc:
                 raise errors.UserOrGroupError(
                     f"Unable to set activation status of user {self}: {exc}",
                 ) from exc
@@ -204,7 +204,7 @@ class Users(types.UsersP):
                 headers=headers,
                 json=body,
             )
-        except (httpx.HTTPError, errors.ResourceError) as exc:
+        except (httpx2.HTTPError, errors.ResourceError) as exc:
             raise errors.UserOrGroupError(f"Unable to create user {user}: {exc}") from exc
         # The API response does not reliably return the created user object,
         # so we search the updated user list by DBName to return the new user.
@@ -257,7 +257,7 @@ class Group:
                 params={"UserId": user.id},
                 json=body,
             )
-        except (httpx.HTTPError, errors.ResourceError) as exc:
+        except (httpx2.HTTPError, errors.ResourceError) as exc:
             log.warning("Changing group membership of user %s failed: %s", user, exc)
             return False
         return True

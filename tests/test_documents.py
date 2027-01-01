@@ -1,6 +1,6 @@
 import unittest
 
-import httpx
+import httpx2
 
 from docuware import DocuwareClient
 
@@ -9,29 +9,29 @@ class TestDocumentOperations(unittest.TestCase):
     def setUp(self):
         self.client = DocuwareClient("https://example.com")
 
-        def handler(request: httpx.Request):
+        def handler(request: httpx2.Request):
             if request.url.path == "/DocuWare/Platform/Home/IdentityServiceInfo":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"IdentityServiceUrl": "https://example.com/DocuWare/Identity"},
                 )
             elif (
                 request.url.path == "/DocuWare/Identity/.well-known/openid-configuration"
             ):
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"token_endpoint": "/DocuWare/Identity/connect/token"},
                 )
             elif request.url.path == "/DocuWare/Identity/connect/token":
-                return httpx.Response(200, json={"access_token": "mock_token"})
+                return httpx2.Response(200, json={"access_token": "mock_token"})
             elif request.url.path == "/DocuWare/Platform":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"Links": [], "Resources": [], "Version": "7.10"},
                 )
             elif request.url.path == "/DocuWare/Platform/FileCabinets/fc1/Documents/doc1":
                 if request.method == "GET":
-                    return httpx.Response(
+                    return httpx2.Response(
                         200,
                         json={
                             "Id": "doc1",
@@ -61,12 +61,12 @@ class TestDocumentOperations(unittest.TestCase):
                         },
                     )
                 elif request.method == "DELETE":
-                    return httpx.Response(200)
+                    return httpx2.Response(200)
             elif (
                 request.url.path
                 == "/DocuWare/Platform/FileCabinets/fc1/Documents/doc1/File"
             ):
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     content=b"fake_pdf_content",
                     headers={
@@ -78,7 +78,7 @@ class TestDocumentOperations(unittest.TestCase):
                 request.url.path
                 == "/DocuWare/Platform/FileCabinets/fc1/Documents/doc1/Sections/sec1"
             ):
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={
                         "Id": "sec1",
@@ -94,14 +94,14 @@ class TestDocumentOperations(unittest.TestCase):
                 request.url.path
                 == "/DocuWare/Platform/FileCabinets/fc1/Documents/doc1/Sections/sec1/File"
             ):
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     content=b"attachment_content",
                     headers={"Content-Type": "application/pdf"},
                 )
-            return httpx.Response(404)
+            return httpx2.Response(404)
 
-        self.client.conn.session = httpx.Client(transport=httpx.MockTransport(handler))
+        self.client.conn.session = httpx2.Client(transport=httpx2.MockTransport(handler))
         self.client.login("user", "pass")
 
     def test_document_download(self):
@@ -241,22 +241,22 @@ class TestDocumentAdditional(unittest.TestCase):
         self.fc_id = "fc1"
         self.doc_id = "doc1"
 
-        def handler(request: httpx.Request):
+        def handler(request: httpx2.Request):
             path = request.url.path
             if path == "/DocuWare/Platform/Home/IdentityServiceInfo":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"IdentityServiceUrl": "https://example.com/DocuWare/Identity"},
                 )
             elif path == "/DocuWare/Identity/.well-known/openid-configuration":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"token_endpoint": "/DocuWare/Identity/connect/token"},
                 )
             elif path == "/DocuWare/Identity/connect/token":
-                return httpx.Response(200, json={"access_token": "mock_token"})
+                return httpx2.Response(200, json={"access_token": "mock_token"})
             elif path == "/DocuWare/Platform":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"Links": [], "Resources": [], "Version": "7.10"},
                 )
@@ -264,7 +264,7 @@ class TestDocumentAdditional(unittest.TestCase):
                 path
                 == f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Thumbnail"
             ):
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     content=b"thumb_bytes",
                     headers={
@@ -276,7 +276,7 @@ class TestDocumentAdditional(unittest.TestCase):
                 path
                 == f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/FileDownloadAsArchive"
             ):
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     content=b"zip_bytes",
                     headers={
@@ -289,13 +289,13 @@ class TestDocumentAdditional(unittest.TestCase):
                 == f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Fields"
             ):
                 if request.method == "PUT":
-                    return httpx.Response(200, json={"Id": self.doc_id, "Links": []})
+                    return httpx2.Response(200, json={"Id": self.doc_id, "Links": []})
             elif (
                 path
                 == f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Sections"
             ):
                 if request.method == "POST":
-                    return httpx.Response(
+                    return httpx2.Response(
                         200,
                         json={
                             "Id": "sec_new",
@@ -310,10 +310,10 @@ class TestDocumentAdditional(unittest.TestCase):
                 == f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/Sections/sec1"
             ):
                 if request.method == "DELETE":
-                    return httpx.Response(200)
-            return httpx.Response(404)
+                    return httpx2.Response(200)
+            return httpx2.Response(404)
 
-        self.client.conn.session = httpx.Client(transport=httpx.MockTransport(handler))
+        self.client.conn.session = httpx2.Client(transport=httpx2.MockTransport(handler))
         self.client.login("user", "pass")
 
     def _make_doc(self, extra_links=None, sections=None):
@@ -440,9 +440,9 @@ class TestDocumentAdditional(unittest.TestCase):
         status = {"FieldName": "STATUS", "Item": "old", "ItemElementName": "String"}
         doc._set_fields([status])
         answer = {"Field": [{**status, "Item": "new"}]}
-        doc.client.conn.session = httpx.Client(
-            transport=httpx.MockTransport(
-                lambda request: httpx.Response(200, json=answer),
+        doc.client.conn.session = httpx2.Client(
+            transport=httpx2.MockTransport(
+                lambda request: httpx2.Response(200, json=answer),
             ),
         )
         doc.update({"STATUS": "new"})

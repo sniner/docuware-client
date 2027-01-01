@@ -10,7 +10,7 @@ from typing import (
     overload,
 )
 
-import httpx
+import httpx2
 
 from docuware import cidict
 
@@ -68,7 +68,7 @@ IdNameT = TypeVar("IdNameT", bound="IdNameP")
 
 
 class AuthenticatorP(Protocol):
-    def authenticate(self, conn: ConnectionP) -> httpx.Client: ...
+    def authenticate(self, conn: ConnectionP) -> httpx2.Client: ...
 
     def login(self, conn: ConnectionP) -> None: ...
 
@@ -77,7 +77,7 @@ class AuthenticatorP(Protocol):
 
 class ConnectionP(Protocol):
     authenticator: AuthenticatorP | None
-    session: httpx.Client
+    session: httpx2.Client
     base_url: str
     verify_certificate: bool = True
 
@@ -95,7 +95,7 @@ class ConnectionP(Protocol):
         data: dict[str, Any] | str | bytes | None = None,
         files: dict[str, Any] | None = None,
         params: dict[str, str] | None = None,
-    ) -> httpx.Response: ...
+    ) -> httpx2.Response: ...
 
     def post_json(
         self,
@@ -120,7 +120,7 @@ class ConnectionP(Protocol):
         params: dict[str, str] | None = None,
         json: dict[str, Any] | None = None,
         data: dict[str, Any] | str | bytes | None = None,
-    ) -> httpx.Response: ...
+    ) -> httpx2.Response: ...
 
     def put_json(
         self,
@@ -136,7 +136,7 @@ class ConnectionP(Protocol):
         path: str,
         headers: dict[str, str] | None = None,
         params: dict[str, str] | None = None,
-    ) -> httpx.Response: ...
+    ) -> httpx2.Response: ...
 
     def get_json(self, path: str, headers: dict[str, str] | None = None) -> Any: ...
 
@@ -147,7 +147,7 @@ class ConnectionP(Protocol):
         path: str,
         headers: dict[str, str] | None = None,
         params: dict[str, str] | None = None,
-    ) -> httpx.Response: ...
+    ) -> httpx2.Response: ...
 
     def get_bytes(
         self,

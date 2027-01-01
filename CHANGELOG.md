@@ -9,6 +9,18 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 
 - **Python 3.11** is the minimum version. Python 3.9 and 3.10 no longer receive security
   updates. With an older Python, pip keeps installing 0.9.1
+- **`httpx2` replaces `httpx`**: [httpx2](https://github.com/pydantic/httpx2) continues httpx,
+  which sees little maintenance. Both have the same API, but their classes are different ones,
+  so ``except httpx.HTTPError`` no longer catches errors of this library. What to change:
+  - Code that catches ``httpx`` exceptions, uses ``conn.session`` or passes ``httpx`` objects
+    to this library: replace ``import httpx`` with ``import httpx2``. Code that only catches
+    ``DocuwareClientException`` needs no change
+  - Logging: the loggers are named ``httpx2`` and ``httpcore2``
+- **TLS certificates** are checked against the certificate store of the operating system, no
+  longer against the list of the ``certifi`` package. A server with a certificate from a
+  company CA works without ``verify_certificate=False`` if the system trusts that CA. Minimal
+  container images need the system's CA certificates installed (package ``ca-certificates``).
+  ``SSL_CERT_FILE`` and ``SSL_CERT_DIR`` are still used if set
 
 ## [0.9.1] - 2027-01-01
 

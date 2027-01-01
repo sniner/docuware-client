@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import MagicMock
 
-import httpx
+import httpx2
 
 from docuware import DocuwareClient, TextShot
 from docuware.cidict import CaseInsensitiveDict
@@ -241,32 +241,32 @@ class TestTableZoneParsing(unittest.TestCase):
 
 
 class TestAttachmentTextshot(unittest.TestCase):
-    """Exercise DocumentAttachment.textshot()/text() end-to-end with httpx mock."""
+    """Exercise DocumentAttachment.textshot()/text() end-to-end with httpx2 mock."""
 
     def setUp(self):
         self.client = DocuwareClient("https://example.com")
 
-        def handler(request: httpx.Request):
+        def handler(request: httpx2.Request):
             path = request.url.path
             if path == "/DocuWare/Platform/Home/IdentityServiceInfo":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"IdentityServiceUrl": "https://example.com/DocuWare/Identity"},
                 )
             if path == "/DocuWare/Identity/.well-known/openid-configuration":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"token_endpoint": "/DocuWare/Identity/connect/token"},
                 )
             if path == "/DocuWare/Identity/connect/token":
-                return httpx.Response(200, json={"access_token": "mock_token"})
+                return httpx2.Response(200, json={"access_token": "mock_token"})
             if path == "/DocuWare/Platform":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={"Links": [], "Resources": [], "Version": "7.11"},
                 )
             if path == "/DocuWare/Platform/FileCabinets/fc1/Sections/sec1":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={
                         "Id": "sec1",
@@ -283,10 +283,10 @@ class TestAttachmentTextshot(unittest.TestCase):
                     },
                 )
             if path == "/DocuWare/Platform/FileCabinets/fc1/Sections/sec1/Textshot":
-                return httpx.Response(200, json=SAMPLE_TEXTSHOT)
-            return httpx.Response(404)
+                return httpx2.Response(200, json=SAMPLE_TEXTSHOT)
+            return httpx2.Response(404)
 
-        self.client.conn.session = httpx.Client(transport=httpx.MockTransport(handler))
+        self.client.conn.session = httpx2.Client(transport=httpx2.MockTransport(handler))
         self.client.login("user", "pass")
 
         mock_org = MagicMock(spec=OrganizationP)
@@ -346,10 +346,10 @@ class TestAttachmentTextshot(unittest.TestCase):
         # response without a textshot link.
         original = self.client.conn.session
 
-        def handler(request: httpx.Request):
+        def handler(request: httpx2.Request):
             path = request.url.path
             if path == "/DocuWare/Platform/FileCabinets/fc1/Sections/no_ts":
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={
                         "Id": "sec_no_ts",
@@ -363,7 +363,7 @@ class TestAttachmentTextshot(unittest.TestCase):
                 )
             return original.send(request)
 
-        self.client.conn.session = httpx.Client(transport=httpx.MockTransport(handler))
+        self.client.conn.session = httpx2.Client(transport=httpx2.MockTransport(handler))
 
         att = doc.attachments[0]
         from docuware.errors import DataError
