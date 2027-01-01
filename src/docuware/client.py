@@ -173,7 +173,8 @@ def connect(
        on every refresh.
     2. **Populated ``credential_store=``** (non-password method) — the
        authenticator is reconstructed via ``method`` discriminator, then
-       login() proceeds as above.
+       login() proceeds as above. Skipped if ``username`` or ``password`` is
+       passed; the store then receives those credentials after the login.
     3. **Legacy password flow** — ``url``/``username``/``password``/
        ``organization`` resolved via Arg > Env > Store. URL is required.
        After login, the ``.credentials``-style bundle is saved if changed.
@@ -242,7 +243,9 @@ def connect(
         return client
 
     # --- Path 2: rebuild non-password authenticator from store ---
-    if file_creds and file_creds.get("method") and file_creds["method"] != "password":
+    # Explicit credentials win: connecting as the stored user instead would go unnoticed.
+    stored_method = (file_creds or {}).get("method") or "password"
+    if file_creds and stored_method != "password" and not (username or password):
         rebuilt = _authenticator_from_bundle(file_creds)
         resolved_url = url or os.environ.get("DW_URL") or file_creds.get("url")
         if not resolved_url:

@@ -11,6 +11,7 @@ from docuware import (
     ClientCredentialsAuthenticator,
     CredentialStore,
     DocuwareClient,
+    PasswordGrantAuthenticator,
     PkceAuthenticator,
     TokenAuthenticator,
     connect,
@@ -318,3 +319,20 @@ def test_organization_mismatch_does_not_save(server):
     with pytest.raises(errors.AccountError):
         _connect_password(organization="Other", credential_store=store)
     assert store.saves == []
+
+
+# --- explicit credentials against a store of another method ---
+
+
+def test_explicit_password_wins_over_stored_tokens(server):
+    store = MemoryStore(_pkce_bundle())
+    client = connect(username="u", password="p", credential_store=store)
+    assert isinstance(client.conn.authenticator, PasswordGrantAuthenticator)
+    assert store.bundle == {"method": "password", "url": HOST, "username": "u", "password": "p"}
+
+
+def test_password_from_environment_does_not_replace_stored_tokens(server, monkeypatch):
+    monkeypatch.setenv("DW_USERNAME", "u")
+    monkeypatch.setenv("DW_PASSWORD", "p")
+    client = connect(credential_store=MemoryStore(_pkce_bundle()))
+    assert isinstance(client.conn.authenticator, PkceAuthenticator)

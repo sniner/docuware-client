@@ -13,6 +13,9 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
   checked after the login: ``AccountError`` if the user has no access to that organization.
   Previously the value had no effect, so a wrong one in an existing credentials file is
   reported now
+- **`username` and `password`** passed to ``connect()`` win over a ``credential_store`` with
+  another login method, and replace its content after the login. Previously they were ignored
+  and the connection used the stored login
 - **`Authenticator.add_store()`**: a second call replaces the store of the first one.
   Previously it had no effect
 
