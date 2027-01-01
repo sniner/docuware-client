@@ -53,7 +53,7 @@ dw = docuware.connect(credentials_file="/path/to/.credentials")
 ```
 
 Credentials are saved automatically to the file specified by `credentials_file`
-after a successful login.
+after a successful login, except for a password that comes from `DW_PASSWORD`.
 
 ### PKCE (native/desktop, recommended for interactive use)
 

@@ -14,9 +14,20 @@ from docuware.const import ACCEPT_JSON, ACCEPT_TEXT, BASE_HEADERS
 
 log = logging.getLogger(__name__)
 
-# Default request timeout in seconds.  DocuWare Cloud can be slow on the first
-# requests after login (session warm-up).  Override with the DW_TIMEOUT env var.
-_DEFAULT_TIMEOUT: float = float(os.environ.get("DW_TIMEOUT", "30"))
+# Seconds. DocuWare Cloud can be slow on the first requests after login.
+_DEFAULT_TIMEOUT = 30.0
+
+
+def _timeout_from_env() -> float:
+    value = os.environ.get("DW_TIMEOUT")
+    if not value:
+        return _DEFAULT_TIMEOUT
+    try:
+        return float(value)
+    except ValueError:
+        raise errors.DataError(
+            f"DW_TIMEOUT must be a number of seconds, found {value!r}",
+        ) from None
 
 
 def _rewind_files(files: dict[str, Any]) -> bool:
@@ -78,7 +89,9 @@ class Connection(types.ConnectionP):
         self.verify_certificate = verify_certificate
         self.session = httpx2.Client(
             verify=verify_certificate,
-            timeout=httpx2.Timeout(timeout if timeout is not None else _DEFAULT_TIMEOUT),
+            timeout=httpx2.Timeout(
+                timeout if timeout is not None else _timeout_from_env()
+            ),
         )
         self.authenticator = authenticator
         self._case_insensitive = case_insensitive
@@ -156,7 +169,13 @@ class Connection(types.ConnectionP):
                     resp.status_code,
                 )
                 return resp
-            self._renew_authentication(renewals)
+            try:
+                self._renew_authentication(renewals)
+            except errors.RenewalNotPossibleError:
+                if resp.status_code == 403:
+                    # Probably missing rights, the caller needs the server's message
+                    return resp
+                raise
             with errors.translate_transport_errors(url):
                 resp = self.session.request(method, url, **kwargs)
         return resp

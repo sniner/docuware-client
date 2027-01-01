@@ -167,6 +167,22 @@ def _default_authenticator(
     )
 
 
+def _login(client: DocuwareClient, organization: str | None, may_retry: bool) -> None:
+    """Log in, and once more from scratch if stored tokens are rejected."""
+    try:
+        client.login(organization=organization)
+        if may_retry:
+            # DocuWare serves the platform root to anyone, so login() succeeds
+            # with expired tokens as well. The organizations need a valid one.
+            client.conn.get(client.endpoints["organizations"])
+    except errors.AccountError:
+        if not may_retry:
+            raise
+        log.info("Stored tokens were rejected, starting a new login")
+        client.logoff()
+        client.login(organization=organization)
+
+
 def connect(
     url: str | None = None,
     username: str | None = None,
@@ -200,6 +216,7 @@ def connect(
     3. **Legacy password flow** — ``url``/``username``/``password``/
        ``organization`` resolved via Arg > Env > Store. URL is required.
        After login, the ``.credentials``-style bundle is saved if changed.
+       A password that only ``DW_PASSWORD`` supplies is not saved.
 
     Args:
         authenticator:    Optional pre-built :class:`Authenticator`. Wins over
@@ -227,9 +244,13 @@ def connect(
             "URL is required (arg, env DW_URL, or 'url' in the credential store)",
         )
 
-    may_retry = False
+    may_retry = password_from_env = False
     if authenticator is None:
         authenticator = _default_authenticator(stored, username, password, organization)
+        password_from_env = isinstance(
+            authenticator,
+            auth.PasswordGrantAuthenticator,
+        ) and authenticator.password not in (password, stored.get("password"))
     elif _same_server(stored.get("url"), resolved_url) and authenticator._resume(stored):
         may_retry = authenticator._CAN_LOG_IN_AGAIN
     if credential_store is not None:
@@ -241,21 +262,13 @@ def connect(
         timeout=timeout,
         authenticator=authenticator,
     )
-    org = organization or os.environ.get("DW_ORG")
     try:
-        client.login(organization=org)
-        if may_retry:
-            # DocuWare serves the platform root to anyone, so login() succeeds
-            # with expired tokens as well. The organizations need a valid one.
-            client.conn.get(client.endpoints["organizations"])
-    except errors.AccountError:
-        if not may_retry:
-            raise
-        log.info("Stored tokens were rejected, starting a new login")
-        client.logoff()
-        client.login(organization=org)
+        _login(client, organization or os.environ.get("DW_ORG"), may_retry)
+    except BaseException:
+        client.conn.close()
+        raise
 
-    if credential_store is not None:
+    if credential_store is not None and not password_from_env:
         _save_bundle(
             credential_store,
             {**authenticator.to_bundle(), "url": resolved_url},

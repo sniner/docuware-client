@@ -54,6 +54,10 @@ class InternalError(DocuwareClientException):
     pass
 
 
+class RenewalNotPossibleError(AccountError):
+    """The access token was rejected and there is nothing to get a new one with."""
+
+
 class ApiError(DocuwareClientException):
     pass
 

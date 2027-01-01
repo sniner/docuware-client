@@ -222,6 +222,13 @@ def test_login_saves_credentials(cli):
     assert (cli.out, cli.err.strip()) == ("", "Login successful")
 
 
+def test_login_saves_a_password_from_the_environment(cli, monkeypatch):
+    cli.credentials.unlink()
+    monkeypatch.setenv("DW_PASSWORD", "secret")
+    assert cli("login", "--url", SERVER, "--username", "jdoe") == 0
+    assert json.loads(cli.credentials.read_text())["password"] == "secret"
+
+
 def test_command_without_login_names_the_login_command(cli):
     cli.credentials.unlink()
     assert cli("info") == 1
