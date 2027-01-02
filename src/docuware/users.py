@@ -85,11 +85,12 @@ class User:
         self._full_name = None
 
     @property
-    def groups(self) -> Iterator[Group]:
+    def groups(self) -> list[Group]:
+        """The groups of the user, requested on each access."""
         if not self.organization or not self.endpoints:
-            return iter(())
+            return []
         result = self.organization.client.conn.get_json(self.endpoints["groups"])
-        return (Group.from_response(g, self.organization) for g in result.get("Item", []))
+        return [Group.from_response(g, self.organization) for g in result.get("Item", [])]
 
     def make_db_name(self) -> str:
         n = "".join([n for n in [self._last_name, self._first_name] if n]) or self.name
@@ -249,11 +250,12 @@ class Group:
         return g
 
     @property
-    def users(self) -> Iterator[User]:
+    def users(self) -> list[User]:
+        """The members of the group, requested on each access."""
         if not self.organization or not self.endpoints:
-            return iter(())
+            return []
         result = self.organization.client.conn.get_json(self.endpoints["users"])
-        return (User.from_response(u, self.organization) for u in result.get("User", []))
+        return [User.from_response(u, self.organization) for u in result.get("User", [])]
 
     def _set_user_membership(self, user: User, include: bool) -> bool:
         if not self.id:

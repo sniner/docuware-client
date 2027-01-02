@@ -69,7 +69,7 @@ def main():
 
     print(f"Connected to: {client.conn.base_url}")
 
-    org = next(client.organizations)
+    org = client.organizations[0]
     print(f"Organization: {org.name} ({org.id})")
     assert len(org.file_cabinets) > 0
     fc = org.file_cabinet("Archiv")

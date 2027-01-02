@@ -212,19 +212,20 @@ class TestUserActivation(unittest.TestCase):
 
 
 class TestUserGroups(unittest.TestCase):
-    def test_user_groups_returns_generator(self):
+    def test_user_groups_is_a_list(self):
         mock_org, _mock_conn = _make_org(
             get_json_return={"Item": [{"Name": "Admins", "Id": "g1", "Links": []}]},
         )
         u = _make_user(org=mock_org)
-        grps = list(u.groups)
+        grps = u.groups
+        self.assertIsInstance(grps, list)
         self.assertEqual(len(grps), 1)
         self.assertEqual(grps[0].name, "Admins")
 
     def test_user_groups_empty_when_no_org(self):
         u = users.User(name="Orphan")
         u.organization = None
-        self.assertEqual(list(u.groups), [])
+        self.assertEqual(u.groups, [])
 
 
 class TestUserGroupMembership(unittest.TestCase):
@@ -338,14 +339,15 @@ class TestGroup(unittest.TestCase):
             },
             mock_org,
         )
-        result = list(g.users)
+        result = g.users
+        self.assertIsInstance(result, list)
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0].id, "1")
 
     def test_group_users_empty_when_no_org(self):
         g = users.Group("Empty")
         g.organization = None
-        self.assertEqual(list(g.users), [])
+        self.assertEqual(g.users, [])
 
     def test_set_user_membership_raises_without_group_id(self):
         g = users.Group("NoId")

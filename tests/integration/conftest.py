@@ -19,7 +19,7 @@ def dw_client():
 
 @pytest.fixture(scope="session")
 def dw_org(dw_client):
-    return next(iter(dw_client.organizations))
+    return dw_client.organizations[0]
 
 
 @pytest.fixture(scope="session")
