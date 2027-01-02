@@ -321,13 +321,16 @@ itself can be downloaded as a whole or only individual attachments.
 for result in dlg.search("DOCNO=123456"):
     doc = result.document
     # Download the complete document ...
-    data, content_type, filename = doc.download(keep_annotations=True)
-    docuware.write_binary_file(data, filename)
+    file = doc.download(keep_annotations=True)
+    docuware.write_binary_file(file.data, file.filename)
     # ... or individual attachments (or sections, as DocuWare calls them)
     for att in doc.attachments:
-        data, content_type, filename = att.download()
-        docuware.write_binary_file(data, filename)
+        file = att.download()
+        docuware.write_binary_file(file.data, file.filename)
 ```
+
+A download has the attributes `data`, `content_type` and `filename`. It can also
+be unpacked: `data, content_type, filename = att.download()`.
 
 For fulltext-indexed file cabinets, the OCR'd text of each attachment can be
 retrieved directly — handy for feeding documents into search indexes or LLMs:

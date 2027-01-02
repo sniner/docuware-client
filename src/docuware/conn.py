@@ -320,7 +320,7 @@ class Connection(types.ConnectionP):
         path: str,
         mime_type: str | None = None,
         params: dict[str, str] | None = None,
-    ) -> tuple[bytes, str, str]:
+    ) -> types.Download:
         headers = {"Accept": mime_type or "*/*"}
         resp = self.get(path, headers, params)
         content_type = resp.headers.get("Content-Type", "application/octet-stream")
@@ -340,8 +340,8 @@ class Connection(types.ConnectionP):
                 url=self.make_url(path),
                 status_code=resp.status_code,
             )
-        return (
-            resp.content,
-            content_type,
-            utils.sanitize_filename(filename),
+        return types.Download(
+            data=resp.content,
+            content_type=content_type,
+            filename=utils.sanitize_filename(filename),
         )

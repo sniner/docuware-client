@@ -170,9 +170,9 @@ class TestDocumentOperations(unittest.TestCase):
         )
 
         att = doc.attachments[0]
-        data, _mime, filename = att.download()
-        self.assertEqual(data, b"attachment_content")
-        self.assertEqual(filename, "attachment.pdf")
+        file = att.download()
+        self.assertEqual(file.data, b"attachment_content")
+        self.assertEqual(file.filename, "attachment.pdf")
 
         # OriginalFileName is chosen by the uploader and must not leave the
         # target directory; the attribute keeps the original value.

@@ -368,10 +368,12 @@ def test_get_bytes_success():
             },
         )
 
-    data, mime, filename = _conn(handler).get_bytes("/file")
-    assert data == b"PDF data"
-    assert mime == "application/pdf"
-    assert filename == "doc.pdf"
+    file = _conn(handler).get_bytes("/file")
+    assert file.data == b"PDF data"
+    assert file.content_type == "application/pdf"
+    assert file.filename == "doc.pdf"
+    # Code written for the plain tuple
+    assert file == (b"PDF data", "application/pdf", "doc.pdf")
 
 
 def test_get_bytes_uses_unknown_bin_when_no_filename():

@@ -52,6 +52,7 @@ from docuware.oauth import (
 from docuware.organization import Organization
 from docuware.persistence import CredentialStore, JsonFileCredentialStore, TokenStore
 from docuware.textshot import TableZone, TextLine, TextPage, TextShot, TextZone, Word
+from docuware.types import Download
 from docuware.users import Group, Groups, User, Users
 from docuware.utils import (
     atomic_json_write,
@@ -80,6 +81,7 @@ __all__ = [
     "DocumentAttachment",
     "DocuwareClient",
     "DocuwareClientException",
+    "Download",
     "FieldValue",
     "FileCabinet",
     "Group",

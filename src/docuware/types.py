@@ -4,7 +4,7 @@ import enum
 from collections.abc import Mapping, Sequence
 from datetime import date
 from decimal import Decimal
-from typing import Any, Protocol
+from typing import Any, NamedTuple, Protocol
 
 import httpx2
 
@@ -19,6 +19,16 @@ class Operation(enum.Enum):
 
     OR = "Or"
     """At least one condition must match."""
+
+
+class Download(NamedTuple):
+    """A downloaded file. Can be unpacked: ``data, content_type, filename = ...``"""
+
+    data: bytes
+    content_type: str
+    """Value of the ``Content-Type`` header, may contain parameters such as a charset."""
+    filename: str
+    """Name without directories, safe to use for a local file."""
 
 
 class QuoteMode(enum.Enum):
@@ -154,7 +164,7 @@ class ConnectionP(Protocol):
         path: str,
         mime_type: str | None = None,
         params: dict[str, str] | None = None,
-    ) -> tuple[bytes, str, str]: ...
+    ) -> Download: ...
 
 
 ConfigItemT = list[dict[str, str]]
