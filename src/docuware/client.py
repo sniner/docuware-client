@@ -4,7 +4,7 @@ import logging
 import os
 import pathlib
 import warnings
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from typing import Any, Literal, Self, overload
 
 from docuware import auth, conn, errors, oauth, persistence, structs, types
@@ -57,9 +57,10 @@ class DocuwareClient:
         self.version: str | None = None
 
     @property
-    def organizations(self) -> Iterator[Organization]:
+    def organizations(self) -> list[Organization]:
+        """The organizations the user has access to, requested on each access."""
         result = self.conn.get_json(self.endpoints["organizations"])
-        return (Organization(org, self) for org in result.get("Organization", []))
+        return [Organization(org, self) for org in result.get("Organization", [])]
 
     @overload
     def organization(self, key: str, *, required: Literal[True]) -> Organization: ...
@@ -116,7 +117,7 @@ class DocuwareClient:
     def _require_organization(self, key: str) -> None:
         # The login request has no parameter for the organization, the server derives
         # it from the user. Without this check a wrong name would go unnoticed.
-        available = list(self.organizations)
+        available = self.organizations
         if structs.first_item_by_id_or_name(available, key, default=None) is None:
             names = ", ".join(repr(org.name) for org in available) or "none"
             raise errors.AccountError(

@@ -30,6 +30,9 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
   ``dw-client login``
 - **`Users.add()`** requires a password. Without one it used a random password that nobody could
   find out. To get the same, pass ``docuware.random_password()`` and keep the value
+- **`client.organizations`, `user.groups` and `group.users`** are lists. They were generators, which
+  are empty when used a second time. Loops need no change. Replace ``next(client.organizations)``
+  with ``client.organizations[0]``
 
 ### Added
 

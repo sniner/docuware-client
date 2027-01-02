@@ -15,6 +15,7 @@ import docuware
 
 
 def navigate(client: docuware.DocuwareClient) -> None:
+    assert_type(client.organizations, list[docuware.Organization])
     for org in client.organizations:
         assert_type(org, docuware.Organization)
         assert_type(org.file_cabinet("Archive"), docuware.FileCabinet | None)
@@ -72,7 +73,7 @@ def users(org: docuware.Organization) -> None:
     group = org.groups["Accounting"]
     assert_type(group, docuware.Group)
     user.add_to_group(group)
-    for member in group.users:
-        assert_type(member, docuware.User)
+    assert_type(group.users, list[docuware.User])
+    assert_type(user.groups, list[docuware.Group])
     new = docuware.User(first_name="Jane", last_name="Doe")
     assert_type(org.users.add(new, password="example"), docuware.User | None)
