@@ -166,6 +166,13 @@ class ConnectionP(Protocol):
         params: dict[str, str] | None = None,
     ) -> Download: ...
 
+    def post_bytes(
+        self,
+        path: str,
+        mime_type: str | None = None,
+        json: dict[str, Any] | None = None,
+    ) -> Download: ...
+
 
 ConfigItemT = list[dict[str, str]]
 ConfigT = dict[str, ConfigItemT] | cidict.CaseInsensitiveDict[ConfigItemT]

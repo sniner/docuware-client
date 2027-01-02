@@ -73,6 +73,10 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 
 ### Fixed
 
+- **`Document.download_all()`** works. The server answered every call with error 405. The result is a
+  DocuWare export file (``.dwx``), a ZIP archive with the files and XML metadata
+- **`Document.download()`, `download_all()` and `thumbnail()`** work on a document that was just
+  created with ``create_document()``. Previously it had to be loaded again first
 - **Date fields** no longer depend on the time zone of the computer. West of Greenwich they were
   one day early
 - **Attachments with annotations** are PDF files and are now named so, ``letter.pdf`` instead of

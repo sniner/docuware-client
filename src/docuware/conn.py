@@ -322,7 +322,18 @@ class Connection(types.ConnectionP):
         params: dict[str, str] | None = None,
     ) -> types.Download:
         headers = {"Accept": mime_type or "*/*"}
-        resp = self.get(path, headers, params)
+        return self._to_download(self.get(path, headers, params), path)
+
+    def post_bytes(
+        self,
+        path: str,
+        mime_type: str | None = None,
+        json: dict[str, Any] | None = None,
+    ) -> types.Download:
+        headers = {"Accept": mime_type or "*/*"}
+        return self._to_download(self.post(path, headers, json), path)
+
+    def _to_download(self, resp: httpx2.Response, path: str) -> types.Download:
         content_type = resp.headers.get("Content-Type", "application/octet-stream")
         content_length = resp.headers.get("Content-Length")
         filename = parser.content_disposition_filename(

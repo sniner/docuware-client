@@ -276,12 +276,17 @@ class TestDocumentAdditional(unittest.TestCase):
                 path
                 == f"/DocuWare/Platform/FileCabinets/{self.fc_id}/Documents/{self.doc_id}/FileDownloadAsArchive"
             ):
+                # The server has no GET here and needs export settings as JSON
+                if request.method != "POST":
+                    return httpx2.Response(405, headers={"Allow": "POST"})
+                if request.content != b"{}":
+                    return httpx2.Response(400)
                 return httpx2.Response(
                     200,
                     content=b"zip_bytes",
                     headers={
-                        "Content-Type": "application/zip",
-                        "Content-Disposition": 'attachment; filename="archive.zip"',
+                        "Content-Type": "application/vnd.docuware.platform.filescontainer+dwx",
+                        "Content-Disposition": 'attachment; filename="export.dwx"',
                     },
                 )
             elif (
@@ -424,9 +429,9 @@ class TestDocumentAdditional(unittest.TestCase):
 
     def test_download_all_returns_archive(self):
         doc = self._make_doc()
-        data, mime, _name = doc.download_all()
-        self.assertEqual(data, b"zip_bytes")
-        self.assertIn("zip", mime)
+        file = doc.download_all()
+        self.assertEqual(file.data, b"zip_bytes")
+        self.assertEqual(file.filename, "export.dwx")
 
     # --- update() ---
 

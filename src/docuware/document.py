@@ -59,21 +59,34 @@ class Document:
             },
         )
 
+    def _link(self, rel: str) -> str:
+        # The server's answer to create_document() has only a few of the links
+        if rel not in self.endpoints:
+            config = self.client.conn.get_json(self.endpoints["self"])
+            self.endpoints = structs.Endpoints(config)
+        return self.endpoints[rel]
+
     def thumbnail(self) -> types.Download:
         self._assert_alive()
-        return self.client.conn.get_bytes(self.endpoints["thumbnail"])
+        return self.client.conn.get_bytes(self._link("thumbnail"))
 
     def download(self, keep_annotations: bool = True) -> types.Download:
         self._assert_alive()
         return Document._download(
             self.client,
-            self.endpoints["fileDownload"],
+            self._link("fileDownload"),
             keep_annotations=keep_annotations,
         )
 
     def download_all(self) -> types.Download:
+        """Export the document with all attachments and index data.
+
+        The result is a DocuWare export file (``.dwx``), a ZIP archive that also
+        contains XML files with the metadata.
+        """
         self._assert_alive()
-        return self.client.conn.get_bytes(self.endpoints["downloadAsArchive"])
+        # An empty object selects the default export settings
+        return self.client.conn.post_bytes(self._link("downloadAsArchive"), json={})
 
     def delete(self) -> None:
         self._assert_alive()
