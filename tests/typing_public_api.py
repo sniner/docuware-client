@@ -63,6 +63,17 @@ def documents(cabinet: docuware.FileCabinet) -> None:
     assert_type(attachment.id, str)
     assert_type(attachment.filename, str | None)
     assert_type(attachment.text(), str)
+    for file in (
+        document.download(),
+        document.download_all(),
+        document.thumbnail(),
+        attachment.download(),
+    ):
+        assert_type(file, docuware.Download)
+        data, content_type, filename = file
+        assert_type(data, bytes)
+        assert_type(content_type, str)
+        assert_type(filename, str)
     document.update({"SUBJECT": "Paid"}).delete()
 
 

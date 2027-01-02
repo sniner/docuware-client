@@ -8,6 +8,7 @@ import pytest
 
 from docuware import utils
 from docuware.document import DocumentAttachment
+from docuware.types import Download
 
 
 @pytest.mark.parametrize(
@@ -20,7 +21,7 @@ from docuware.document import DocumentAttachment
 )
 def test_attachment_converted_to_pdf_is_named_pdf(annotations, mime, name):
     document = MagicMock()
-    document.client.conn.get_bytes.return_value = (b"", mime, "x")
+    document.client.conn.get_bytes.return_value = Download(b"", mime, "x")
     config = {
         "Id": "1-1",
         "OriginalFileName": "letter.docx",

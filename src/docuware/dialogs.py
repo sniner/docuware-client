@@ -351,7 +351,7 @@ class SearchResultItem:
         self.endpoints = structs.Endpoints(config)
         self._document: document.Document | None = None
 
-    def thumbnail(self) -> tuple[bytes, str, str]:
+    def thumbnail(self) -> types.Download:
         dw = self.result.query.dialog.client
         return dw.conn.get_bytes(self.endpoints["thumbnail"])
 

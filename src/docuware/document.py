@@ -4,7 +4,7 @@ import mimetypes
 import pathlib
 from typing import IO, TYPE_CHECKING, Any
 
-from docuware import cijson, errors, fields, structs, textshot, utils
+from docuware import cijson, errors, fields, structs, textshot, types, utils
 
 if TYPE_CHECKING:
     from docuware.client import DocuwareClient
@@ -50,7 +50,7 @@ class Document:
         client: DocuwareClient,
         endpoint: str,
         keep_annotations: bool = True,
-    ) -> tuple[bytes, str, str]:
+    ) -> types.Download:
         return client.conn.get_bytes(
             endpoint,
             params={
@@ -59,11 +59,11 @@ class Document:
             },
         )
 
-    def thumbnail(self) -> tuple[bytes, str, str]:
+    def thumbnail(self) -> types.Download:
         self._assert_alive()
         return self.client.conn.get_bytes(self.endpoints["thumbnail"])
 
-    def download(self, keep_annotations: bool = True) -> tuple[bytes, str, str]:
+    def download(self, keep_annotations: bool = True) -> types.Download:
         self._assert_alive()
         return Document._download(
             self.client,
@@ -71,7 +71,7 @@ class Document:
             keep_annotations=keep_annotations,
         )
 
-    def download_all(self) -> tuple[bytes, str, str]:
+    def download_all(self) -> types.Download:
         self._assert_alive()
         return self.client.conn.get_bytes(self.endpoints["downloadAsArchive"])
 
@@ -194,18 +194,21 @@ class DocumentAttachment:
             config = self.client.conn.get_json(self.endpoints["self"])
             self.endpoints = structs.Endpoints(config)
 
-    def download(self, keep_annotations: bool = False) -> tuple[bytes, str, str]:
+    def download(self, keep_annotations: bool = False) -> types.Download:
         self._fetch_endpoints()
-        data, mime, filename = Document._download(
+        file = Document._download(
             self.client,
             self.endpoints["fileDownload"],
             keep_annotations=keep_annotations,
         )
         # Unlike the name from get_bytes(), OriginalFileName is not sanitized yet
-        name = utils.sanitize_filename(self.filename, default=filename)
-        if keep_annotations and mime.partition(";")[0].strip() == "application/pdf":
+        name = utils.sanitize_filename(self.filename, default=file.filename)
+        if (
+            keep_annotations
+            and file.content_type.partition(";")[0].strip() == "application/pdf"
+        ):
             name = str(pathlib.PurePath(name).with_suffix(".pdf"))
-        return data, mime, name
+        return file._replace(filename=name)
 
     def textshot(self) -> textshot.TextShot:
         self._fetch_endpoints(required="textshot")
