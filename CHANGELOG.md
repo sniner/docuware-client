@@ -58,6 +58,9 @@ See [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versi
 
 - **Setting `User.active`**: use ``activate()`` or ``deactivate()``. The assignment sends a request and
   can fail, which is not visible in the code. Reading ``active`` stays
+- **`OAuth2Authenticator`, `connect_with_tokens()` and `TokenStore`**, deprecated since 0.8.0, will be
+  removed in 0.11.0. Use ``PasswordGrantAuthenticator``, ``connect()`` with a ``TokenAuthenticator``
+  and ``CredentialStore``
 
 ### Changed
 
