@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from docuware import utils
-from docuware.document import DocumentAttachment
+from docuware.document import Document, DocumentAttachment
 from docuware.types import Download
 
 
@@ -29,6 +29,28 @@ def test_attachment_converted_to_pdf_is_named_pdf(annotations, mime, name):
     }
     attachment = DocumentAttachment(config, document)
     assert attachment.download(keep_annotations=annotations)[2] == name
+
+
+@pytest.mark.parametrize(
+    ("method", "rel"),
+    [
+        ("download", "fileDownload"),
+        ("download_all", "downloadAsArchive"),
+        ("thumbnail", "thumbnail"),
+    ],
+)
+def test_new_document_loads_missing_links_once(method, rel):
+    cabinet = MagicMock()
+    conn = cabinet.organization.client.conn
+    conn.get_json.return_value = {
+        "Links": [{"rel": "self", "href": "/doc"}, {"rel": rel, "href": "/data"}],
+    }
+    document = Document({"Id": 1, "Links": [{"rel": "self", "href": "/doc"}]}, cabinet)
+    for _ in range(2):
+        getattr(document, method)()
+    conn.get_json.assert_called_once_with("/doc")
+    sent = conn.post_bytes if method == "download_all" else conn.get_bytes
+    assert sent.call_args.args == ("/data",)
 
 
 def test_write_binary_file_keeps_a_file_created_meanwhile(tmp_path, monkeypatch):
