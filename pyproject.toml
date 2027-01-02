@@ -34,7 +34,7 @@ dev = [
 default-groups = "all"
 
 [build-system]
-requires = ["uv-build>=0.10.9,<0.12"]
+requires = ["uv-build>=0.14,<0.15"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
